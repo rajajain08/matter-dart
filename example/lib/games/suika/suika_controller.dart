@@ -39,9 +39,8 @@ class SuikaController {
   static const double _gameOverGraceSeconds = 1.4;
 
   Engine get engine => _engine;
-  List<Body> get bodies => _engine.world?.allBodies() ?? const <Body>[];
-  List<Constraint> get constraints =>
-      _engine.world?.allConstraints() ?? const <Constraint>[];
+  List<Body> get bodies => _engine.world.allBodies();
+  List<Constraint> get constraints => _engine.world.allConstraints();
   int get bodyCount => bodies.length;
   int get score => _score;
   int get nextTier => _nextTier;
@@ -50,17 +49,22 @@ class SuikaController {
   bool get canDrop => !_gameOver && _dropCooldown <= 0;
   Map<int, int> get bodyTierMap => _bodyTier;
 
-  double get dangerLineY => WorldDimensions.innerTop + 70;
+  double get dangerLineY => worldLayout.innerTop + 70;
+
+  /// Height at which a dropped fruit appears.
+  double get spawnY => worldLayout.innerTop + 24;
 
   void start() {
-    WorldDimensions.bind(worldLayout);
     _build();
-    _runner.run(_tick, engineTiming: EngineTimingOptions(timeScale: 1.0));
+    _startLoop();
+  }
+
+  void _startLoop() {
+    _runner.run(_engine, onBeforeUpdate: _beforeUpdate, onTick: onTick);
   }
 
   void dispose() {
     _runner.stop();
-    WorldDimensions.resetBinding();
   }
 
   void restart() {
@@ -74,6 +78,8 @@ class SuikaController {
     _bodyTier.clear();
     _contactDwell.clear();
     _build();
+    // The engine was rebuilt, so point the game loop at the new one.
+    _startLoop();
   }
 
   /// Drops a fruit of the queued tier at horizontal screen position [worldX].
@@ -82,11 +88,10 @@ class SuikaController {
     if (!canDrop) return false;
     final tier = _nextTier;
     final radius = tierAt(tier).radius;
-    final clampedX = worldX.clamp(
-      WorldDimensions.innerLeft + radius + 2,
-      WorldDimensions.innerRight - radius - 2,
-    );
-    _spawnFruit(clampedX, WorldDimensions.innerTop + 24, tier);
+    final clampedX = worldX.clamp(worldLayout.innerLeft + radius + 2, worldLayout.innerRight - radius - 2);
+    // A hair of sideways jitter: fruits dropped on exactly the same spot would
+    // otherwise balance on top of each other in a perfect column.
+    _spawnFruit(clampedX + (_rng.nextDouble() - 0.5) * 1.5, spawnY, tier);
     _nextTier = _previewTier;
     _previewTier = _rollPreview();
     _dropCooldown = _dropCooldownSeconds;
@@ -97,14 +102,10 @@ class SuikaController {
 
   void _build() {
     _world = Composite.create(CompositeOptions(bodies: <Body>[]));
-    Walls.addTo(_world);
-    _engine = Engine.create(EngineOptions(
-      world: _world,
-      gravity: EngineGravityOptions(x: 0, y: 1, scale: 0.001),
-      positionIterations: 10,
-      velocityIterations: 8,
-      enableSleeping: true,
-    ));
+    Walls.addTo(_world, worldLayout);
+    _engine = Engine.create(
+      EngineOptions(world: _world, positionIterations: 10, velocityIterations: 8, enableSleeping: true),
+    );
     _engine.on('collisionStart', _onCollisionEvent);
     _engine.on('collisionActive', _onCollisionEvent);
     _engine.on('collisionEnd', _onCollisionEnd);
@@ -129,7 +130,6 @@ class SuikaController {
         slop: 0.005,
         render: BodyRenderOptions()..fillStyle = t.color,
       ),
-      maxSides: 28,
     );
     _bodyTier[body.id] = tier;
     _world.add(<MatterObject>[body]);
@@ -190,7 +190,7 @@ class SuikaController {
         _world.remove(<MatterObject>[m.a, m.b]);
         final spawned = _spawnFruit(mx, my, nextTier);
         // Tiny upward nudge so chains look lively, not snappy.
-        spawned.velocity = Vector(0, -0.4);
+        spawned.setVelocity(Vector(0, -0.4));
         _score += tierAt(nextTier).score;
       }
       _pending.clear();
@@ -220,20 +220,13 @@ class SuikaController {
     }
   }
 
-  double _emaFps = 60;
-  double get fps => _emaFps;
+  double get fps => _runner.fps;
 
-  void _tick(double dt, double correction) {
-    if (!correction.isFinite) return;
-    _engine.update(dt * 1000, correction);
+  /// Runs before every engine step; [delta] is the step length in ms.
+  void _beforeUpdate(double delta) {
     if (_dropCooldown > 0) {
-      _dropCooldown = math.max(0, _dropCooldown - dt);
+      _dropCooldown = math.max(0, _dropCooldown - delta / 1000);
     }
-    if (dt > 0) {
-      final instant = 1.0 / dt;
-      _emaFps = _emaFps * 0.9 + instant * 0.1;
-    }
-    onTick();
   }
 }
 

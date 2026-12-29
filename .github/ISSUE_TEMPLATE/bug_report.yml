@@ -1,0 +1,45 @@
+name: Bug report
+description: Something in matter_dart behaves wrongly
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: >-
+        The smallest snippet that shows the problem. A plain test that builds a world and steps the engine is ideal.
+      render: dart
+      value: |
+        import 'package:flutter_test/flutter_test.dart';
+        import 'package:matter_dart/matter_dart.dart';
+
+        void main() {
+          test('reproduction', () {
+            final engine = Engine.create();
+            // ...
+            for (var i = 0; i < 60; i++) {
+              engine.update();
+            }
+          });
+        }
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: matter_dart version
+      placeholder: 2.0.0
+    validations:
+      required: true
+  - type: input
+    id: flutter
+    attributes:
+      label: Flutter version and platform
+      placeholder: Flutter 3.44, web (Chrome)

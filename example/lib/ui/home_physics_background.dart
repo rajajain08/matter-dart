@@ -3,73 +3,33 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:matter_dart/matter_dart.dart';
 
-/// Live physics scene behind the home grid.
+/// The slow rain of translucent shapes behind the home page.
 ///
-/// - Auto-spawns shapes from the top every ~1.4s up to [maxBodies].
-/// - Periodically nudges random bodies for organic motion.
-/// - Bodies share a low-opacity accent palette and rounded shapes.
-/// - Exposes [spawnAt] for external triggers (e.g. a FAB).
+/// A `PhysicsView` whose world is exactly as large as the widget, with a
+/// floor and two walls just outside the visible area. A new shape drops in
+/// every second or so; once there are [maxBodies] the oldest one is removed,
+/// so the scene never fills up and never stops moving. It does not react to
+/// the pointer and pauses by itself when another page covers it.
 class HomePhysicsBackground extends StatefulWidget {
-  const HomePhysicsBackground({
-    Key? key,
-    this.controller,
-    this.cardRects,
-    this.maxBodies = 22,
-  }) : super(key: key);
+  const HomePhysicsBackground({super.key, this.controller, this.maxBodies = 22});
 
   final HomePhysicsController? controller;
-  final CardRectRegistry? cardRects;
   final int maxBodies;
 
   @override
   State<HomePhysicsBackground> createState() => _HomePhysicsBackgroundState();
 }
 
-/// Tracks the global rects of interactive widgets (cards) that must always
-/// win pointer events over the physics layer painted above them.
-class CardRectRegistry {
-  final Map<int, Rect> _rects = <int, Rect>{};
-
-  void update(int id, Rect rect) {
-    _rects[id] = rect;
-  }
-
-  void remove(int id) {
-    _rects.remove(id);
-  }
-
-  bool contains(Offset globalPosition) {
-    for (final r in _rects.values) {
-      if (r.contains(globalPosition)) return true;
-    }
-    return false;
-  }
-}
-
-/// External handle so widgets above can spawn / kick shapes.
+/// Lets widgets elsewhere on the page drop extra shapes into the background.
 class HomePhysicsController {
   _HomePhysicsBackgroundState? _state;
-  void _attach(_HomePhysicsBackgroundState s) => _state = s;
-  void _detach(_HomePhysicsBackgroundState s) {
-    if (_state == s) _state = null;
-  }
 
+  /// Drops [count] shapes from the top at once.
   void spawnBurst({int count = 6}) => _state?._spawnBurst(count);
-  void kickRandom() => _state?._kickRandom();
 }
 
-class _HomePhysicsBackgroundState extends State<HomePhysicsBackground>
-    with TickerProviderStateMixin {
-  final Runner _runner = Runner();
-  final math.Random _rng = math.Random(11);
-  final ValueNotifier<int> _tick = ValueNotifier<int>(0);
-  Engine? _engine;
-  Composite? _world;
-  Size? _lastSize;
-  DateTime _lastSpawn = DateTime.fromMillisecondsSinceEpoch(0);
-  DateTime _lastKick = DateTime.fromMillisecondsSinceEpoch(0);
-
-  static const _palette = <Color>[
+class _HomePhysicsBackgroundState extends State<HomePhysicsBackground> {
+  static const List<Color> _palette = <Color>[
     Color(0xFF60A5FA),
     Color(0xFF8B5CF6),
     Color(0xFFF59E0B),
@@ -78,166 +38,173 @@ class _HomePhysicsBackgroundState extends State<HomePhysicsBackground>
     Color(0xFF06B6D4),
   ];
 
+  /// Seconds of simulated time between automatic drops and between nudges.
+  static const double _spawnEvery = 1.3;
+  static const double _nudgeEvery = 2.8;
+
+  final math.Random _rng = math.Random(11);
+  final List<Body> _shapes = <Body>[];
+  static const double _wallThickness = 200;
+  static const double _wallLength = 6000;
+
+  Engine? _engine;
+  late Body _floor;
+  late Body _leftWall;
+  late Body _rightWall;
+  Size _size = Size.zero;
+  double _nextSpawn = 0;
+  double _nextNudge = _nudgeEvery;
+
   @override
   void initState() {
     super.initState();
-    widget.controller?._attach(this);
-    _runner.run(
-      (dt, correction) {
-        if (!correction.isFinite) return;
-        _engine?.update(dt * 1000, correction);
-        _autoBehaviors();
-        if (mounted) _tick.value++;
-      },
-      engineTiming: EngineTimingOptions(timeScale: 1.0),
-    );
+    widget.controller?._state = this;
+  }
+
+  @override
+  void didUpdateWidget(covariant HomePhysicsBackground oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.controller, widget.controller)) {
+      if (identical(oldWidget.controller?._state, this)) oldWidget.controller?._state = null;
+      widget.controller?._state = this;
+    }
   }
 
   @override
   void dispose() {
-    widget.controller?._detach(this);
-    _runner.stop();
-    _tick.dispose();
+    if (identical(widget.controller?._state, this)) widget.controller?._state = null;
     super.dispose();
   }
 
-  void _rebuildWorld(Size size) {
-    if (_lastSize == size) return;
-    _lastSize = size;
+  /// Returns the engine, creating its world for a widget of [size] on first
+  /// use and moving the walls when the size changes later.
+  Engine _engineFor(Size size) {
+    final Engine? current = _engine;
+    if (current != null) {
+      if (size != _size) _resize(size);
+      return current;
+    }
 
-    final world = Composite.create(CompositeOptions(bodies: <Body>[]));
-    _addWalls(world, size);
-    _seedInitial(world, size);
+    _size = size;
+    final engine = Engine(gravity: EngineGravityOptions(scale: 0.0005));
+    final wall = BodyOptions(isStatic: true, render: BodyRenderOptions(visible: false));
+    _floor = Bodies.rectangle(0, 0, _wallLength, _wallThickness, wall);
+    _leftWall = Bodies.rectangle(0, 0, _wallThickness, _wallLength, wall);
+    _rightWall = Bodies.rectangle(0, 0, _wallThickness, _wallLength, wall);
+    _placeWalls();
+    engine.world.add(<Body>[_floor, _leftWall, _rightWall]);
 
-    _world = world;
-    _engine = Engine.create(EngineOptions(
-      world: world,
-      gravity: EngineGravityOptions(x: 0, y: 1, scale: 0.0005),
-    ));
+    for (int i = 0; i < math.min(8, widget.maxBodies); i++) {
+      _add(engine, _makeShape(dropFromTop: false));
+    }
+    return _engine = engine;
   }
 
-  void _addWalls(Composite world, Size size) {
-    const t = 200.0;
-    world.add(<MatterObject>[
-      Bodies.rectangle(size.width / 2, size.height + t / 2, size.width + t, t, BodyOptions(isStatic: true)),
-      Bodies.rectangle(-t / 2, size.height / 2, t, size.height * 3, BodyOptions(isStatic: true)),
-      Bodies.rectangle(size.width + t / 2, size.height / 2, t, size.height * 3, BodyOptions(isStatic: true)),
-    ]);
+  /// Puts the floor and side walls just outside the visible area.
+  void _placeWalls() {
+    _floor.setPosition(Vector(_size.width / 2, _size.height + _wallThickness / 2));
+    _leftWall.setPosition(Vector(-_wallThickness / 2, _size.height / 2));
+    _rightWall.setPosition(Vector(_size.width + _wallThickness / 2, _size.height / 2));
   }
 
-  void _seedInitial(Composite world, Size size) {
-    for (int i = 0; i < 8; i++) {
-      final body = _makeShape(size, dropFromTop: false);
-      world.add([body]);
+  /// Follows a window resize (or a phone browser's collapsing toolbar)
+  /// without restarting the scene: the walls move and any shape left outside
+  /// is pulled back in.
+  void _resize(Size size) {
+    _size = size;
+    _placeWalls();
+    for (final shape in _shapes) {
+      final double x = shape.position.x.clamp(30.0, math.max(30.0, size.width - 30));
+      final double y = math.min(shape.position.y, size.height - 30);
+      if (x != shape.position.x || y != shape.position.y) {
+        shape.setPosition(Vector(x, y));
+        shape.setVelocity(Vector(0, 0));
+      }
     }
   }
 
-  Body _makeShape(Size size, {bool dropFromTop = true}) {
-    final s = 22.0 + _rng.nextDouble() * 34;
-    final x = 40 + _rng.nextDouble() * math.max(1.0, size.width - 80);
-    final y = dropFromTop
-        ? -40 - _rng.nextDouble() * 40
-        : 80 + _rng.nextDouble() * math.max(1.0, size.height * 0.5);
-    final color = _palette[_rng.nextInt(_palette.length)];
-    final isTrap = _rng.nextBool();
+  Body _makeShape({bool dropFromTop = true}) {
+    final double s = 22.0 + _rng.nextDouble() * 34;
+    final double x = 40 + _rng.nextDouble() * math.max(1.0, _size.width - 80);
+    final double y =
+        dropFromTop ? -40 - _rng.nextDouble() * 40 : 80 + _rng.nextDouble() * math.max(1.0, _size.height * 0.5);
+    final Color color = _palette[_rng.nextInt(_palette.length)];
 
-    final opts = BodyOptions(
+    final options = BodyOptions(
       restitution: 0.55 + _rng.nextDouble() * 0.2,
       frictionAir: 0.01,
       friction: 0.1,
-      density: 0.001,
-      render: BodyRenderOptions()
-        ..fillStyle = color.withValues(alpha: 0.14)
-        ..strokeStyle = color.withValues(alpha: 0.45)
-        ..lineWidth = 1.2,
+      velocity: Vector((_rng.nextDouble() - 0.5) * 3, _rng.nextDouble() * 2),
+      angularVelocity: (_rng.nextDouble() - 0.5) * 0.25,
+      render: BodyRenderOptions(
+        fillStyle: color.withValues(alpha: 0.12),
+        strokeStyle: color.withValues(alpha: 0.4),
+        lineWidth: 1.2,
+      ),
     );
-    final body = isTrap
-        ? Bodies.trapezoid(x, y, s, s, 0.3, opts)
-        : Bodies.rectangle(x, y, s, s * (0.7 + _rng.nextDouble() * 0.6), opts);
-    body.setAngularVelocity((_rng.nextDouble() - 0.5) * 0.5);
-    body.setVelocity(Vector((_rng.nextDouble() - 0.5) * 3, _rng.nextDouble() * 2));
-    return body;
+    return switch (_rng.nextInt(3)) {
+      0 => Bodies.trapezoid(x, y, s, s, 0.3, options),
+      1 => Bodies.polygon(x, y, 5 + _rng.nextInt(2), s * 0.6, options),
+      _ => Bodies.rectangle(x, y, s, s * (0.7 + _rng.nextDouble() * 0.6), options),
+    };
   }
 
-  void _autoBehaviors() {
-    final world = _world;
-    final size = _lastSize;
-    if (world == null || size == null) return;
-    final now = DateTime.now();
+  void _add(Engine engine, Body shape) {
+    _shapes.add(shape);
+    engine.world.add(shape);
+    // Make room: the oldest shape leaves when the cap is exceeded.
+    while (_shapes.length > widget.maxBodies) {
+      engine.world.remove(_shapes.removeAt(0));
+    }
+  }
 
-    // Auto spawn
-    final dynamicBodies = world.allBodies().where((b) => !b.isStatic).toList(growable: false);
-    if (dynamicBodies.length < widget.maxBodies &&
-        now.difference(_lastSpawn).inMilliseconds > 1400) {
-      _lastSpawn = now;
-      world.add([_makeShape(size)]);
+  void _beforeUpdate(double delta) {
+    final Engine? engine = _engine;
+    if (engine == null) return;
+    final double now = engine.timing.timestamp / 1000;
+
+    if (now >= _nextSpawn) {
+      _nextSpawn = now + _spawnEvery;
+      _add(engine, _makeShape());
     }
 
-    // Cap bodies — remove oldest off-screen
-    if (dynamicBodies.length > widget.maxBodies) {
-      for (final b in dynamicBodies) {
-        if (b.position.y > size.height + 100) {
-          world.remove([b]);
-          break;
-        }
-      }
-    }
-
-    // Periodic gentle kick
-    if (now.difference(_lastKick).inMilliseconds > 2800 && dynamicBodies.isNotEmpty) {
-      _lastKick = now;
-      final victim = dynamicBodies[_rng.nextInt(dynamicBodies.length)];
-      victim.applyForce(
-        victim.position,
-        Vector(
-          (_rng.nextDouble() - 0.5) * 0.04,
-          -(0.02 + _rng.nextDouble() * 0.03),
-        ),
+    // A gentle kick now and then keeps the pile from going completely still.
+    if (now >= _nextNudge && _shapes.isNotEmpty) {
+      _nextNudge = now + _nudgeEvery;
+      final Body shape = _shapes[_rng.nextInt(_shapes.length)];
+      shape.applyForce(
+        shape.position,
+        Vector((_rng.nextDouble() - 0.5) * 0.02 * shape.mass, -(0.012 + _rng.nextDouble() * 0.012) * shape.mass),
       );
     }
   }
 
   void _spawnBurst(int count) {
-    final world = _world;
-    final size = _lastSize;
-    if (world == null || size == null) return;
+    final Engine? engine = _engine;
+    if (engine == null) return;
     for (int i = 0; i < count; i++) {
-      world.add([_makeShape(size)]);
+      _add(engine, _makeShape());
     }
-  }
-
-  void _kickRandom() {
-    final world = _world;
-    if (world == null) return;
-    final bodies = world.allBodies().where((b) => !b.isStatic).toList(growable: false);
-    if (bodies.isEmpty) return;
-    final b = bodies[_rng.nextInt(bodies.length)];
-    b.applyForce(b.position, Vector((_rng.nextDouble() - 0.5) * 0.12, -0.12));
   }
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (ctx, constraints) {
-        final size = Size(constraints.maxWidth, constraints.maxHeight);
-        _rebuildWorld(size);
-        return IgnorePointer(
-          child: ValueListenableBuilder<int>(
-            valueListenable: _tick,
-            builder: (_, __, ___) {
-              final bodies = _engine?.world?.allBodies() ?? const <Body>[];
-              return WorldPaint(
-                bodies: bodies,
-                worldWidth: size.width,
-                worldHeight: size.height,
-                strokeWidth: 1,
-                size: size,
-              );
-            },
-          ),
-        );
-      },
+    return IgnorePointer(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final Size size = constraints.biggest;
+          if (!size.isFinite || size.isEmpty) return const SizedBox.shrink();
+          return PhysicsView(
+            engine: _engineFor(size),
+            worldWidth: size.width,
+            worldHeight: size.height,
+            fit: BoxFit.fill,
+            enableDrag: false,
+            showSleeping: false,
+            onBeforeUpdate: _beforeUpdate,
+          );
+        },
+      ),
     );
   }
 }
-

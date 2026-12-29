@@ -1,0 +1,19 @@
+name: matter_dart_bench_1_0
+description: Runs the matter_dart benchmark scenes in the published matter_dart 1.0.0, to show what 2.0 changed.
+publish_to: "none"
+version: 0.0.0
+
+environment:
+  sdk: ">=3.8.0 <4.0.0"
+  flutter: ">=3.29.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # From pub.dev, not from this repository.
+  matter_dart: 1.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0

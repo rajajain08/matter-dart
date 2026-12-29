@@ -1,0 +1,26 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "matter_dart",
+  "description": "2D rigid-body physics engine for Flutter, a Dart port of Matter.js: bodies, collisions, constraints, composites, sleeping, queries and a PhysicsView widget.",
+  "excludeFolders": [
+    "example/android",
+    "example/ios",
+    "example/build",
+    "example/web",
+    "build",
+    "tool",
+    "test",
+    "benchmark",
+    "screenshots"
+  ],
+  "rules": [
+    "Import everything from package:matter_dart/matter_dart.dart.",
+    "Create one Engine with Engine.create() and keep it in State; never create it inside build().",
+    "Bodies factories take the CENTRE position of the body first: Bodies.rectangle(x, y, width, height), Bodies.circle(x, y, radius). The y axis points down.",
+    "Add and remove objects with engine.world.add(...) and engine.world.remove(...); engine.world is never null.",
+    "Change a body with its methods (setPosition, setVelocity, setAngle, applyForce); do not assign to body.position or body.velocity.",
+    "Velocities are per 1/60 s step and forces are small numbers; scale forces by body.mass.",
+    "Use PhysicsView(engine: ..., worldWidth: ..., worldHeight: ...) to run and draw the engine, or Runner().run(engine) with a custom painter; do not also call engine.update() yourself.",
+    "Static scenery uses BodyOptions(isStatic: true); make walls at least 30 units thick, and use EngineOptions(subSteps: 2) or more for dense piles and fast bodies."
+  ]
+}

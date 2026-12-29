@@ -1,208 +1,407 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 import 'package:matter_dart/matter_dart.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/demo.dart';
-import '../core/demo_controller.dart';
-import '../core/pointer_drag.dart';
+import '../core/demo_session.dart';
+import '../core/scene_kit.dart';
 import '../core/world_dimensions.dart';
+import 'app_routes.dart';
+import 'demo_controls.dart';
+import 'demo_stage.dart';
+import 'project_about.dart';
 
+/// One scene, full screen, with its controls.
+///
+/// The stage is a `PhysicsView` (inside [DemoStage]) that steps and paints
+/// the scene by itself, so this page only rebuilds when a control changes;
+/// the stats read-out updates through a `ValueNotifier` a few times a second.
 class DemoPage extends StatefulWidget {
+  const DemoPage({super.key, required this.demo});
+
   final Demo demo;
-  const DemoPage({Key? key, required this.demo}) : super(key: key);
 
   @override
   State<DemoPage> createState() => _DemoPageState();
 }
 
 class _DemoPageState extends State<DemoPage> {
-  late final DemoController _controller;
-  late final PointerDrag _drag;
+  static const List<double> _speedCycle = <double>[1, 0.5, 0.25];
+  static const String _defaultHint = 'Drag bodies to throw them, tap to add one';
+
+  late DemoSession _session;
+  bool _started = false;
+
+  bool _paused = false;
+
+  // What the speed and gravity controls show. Both mirror the engine, because a scene is free to change
+  // `engine.timing.timeScale` and `engine.gravity` itself: see [_syncWithEngine].
+  double _timeScale = 1;
+  GravityChoice _gravity = GravityChoice.down;
+
+  /// The speed the user chose, if any. It carries over a reset.
+  double? _pickedTimeScale;
+
+  DebugView _view = const DebugView();
+  bool? _panelOpen;
+  bool _touched = false;
+
+  final ValueNotifier<DemoStats> _stats = ValueNotifier<DemoStats>(const DemoStats());
+  Duration? _windowStart;
+  int _frames = 0;
+  double _stepMsSum = 0;
 
   @override
-  void initState() {
-    super.initState();
-    final view = WidgetsBinding.instance.platformDispatcher.views.first;
-    final screenWidth = view.physicalSize.width / view.devicePixelRatio;
-    final layout = WorldLayout.forScreenWidth(screenWidth);
-    _controller = DemoController(
-      demo: widget.demo,
-      onTick: _onTick,
-      worldLayout: layout,
-    );
-    _drag = PointerDrag(
-      worldGetter: () => _controller.world,
-      layout: layout,
-    );
-    _controller.start();
-  }
-
-  void _onTick() {
-    if (mounted) setState(() {});
-  }
-
-  void _reset() {
-    _drag.onEnd();
-    _controller.reset();
-    setState(() {});
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The scene is built for a portrait or a landscape world depending on the
+    // screen, and rebuilt if a resize crosses the threshold.
+    final WorldLayout layout = WorldLayout.forScreenWidth(MediaQuery.sizeOf(context).width);
+    if (!_started || _session.layout != layout) _start(layout);
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _session.dispose();
+    _stats.dispose();
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final accent = widget.demo.accent;
-    return Scaffold(
-      body: SafeArea(
-        child: Container(
-          decoration: BoxDecoration(
-            gradient: RadialGradient(
-              center: Alignment.topCenter,
-              radius: 1.6,
-              colors: [
-                accent.withValues(alpha: 0.10),
-                const Color(0xFF0B0C14),
-              ],
-            ),
-          ),
-          child: Column(
-            children: [
-              _TopBar(demo: widget.demo, onReset: _reset),
-              Expanded(child: _Stage(controller: _controller, drag: _drag, accent: accent)),
-              _BottomBar(controller: _controller, accent: accent),
-            ],
-          ),
-        ),
-      ),
+  /// Builds a fresh run of the scene. A speed the user picked and the debug
+  /// view carry over; gravity goes back to the scene's own.
+  void _start(WorldLayout layout) {
+    if (_started) _session.dispose();
+    _session = DemoSession(widget.demo, layout: layout);
+    _started = true;
+    final double? picked = _pickedTimeScale;
+    if (picked != null) _session.engine.timing.timeScale = picked;
+    _timeScale = _session.engine.timing.timeScale;
+    _gravity = _directionOf(_session.engine.gravity);
+    _touched = false;
+    _windowStart = null;
+    _publishStats();
+  }
+
+  /// Brings the speed and gravity controls in line with the engine, in case
+  /// the scene (or a tap handled by it) has changed them.
+  void _syncWithEngine() {
+    if (!mounted) return;
+    final double timeScale = _session.engine.timing.timeScale;
+    final GravityChoice gravity = _directionOf(_session.engine.gravity);
+    if (timeScale == _timeScale && gravity == _gravity) return;
+    setState(() {
+      _timeScale = timeScale;
+      _gravity = gravity;
+    });
+  }
+
+  /// The direction [gravity] mostly points in.
+  static GravityChoice _directionOf(EngineGravityOptions gravity) {
+    if (gravity.scale == 0 || (gravity.x == 0 && gravity.y == 0)) return GravityChoice.off;
+    if (gravity.x.abs() > gravity.y.abs()) return gravity.x > 0 ? GravityChoice.right : GravityChoice.left;
+    return gravity.y > 0 ? GravityChoice.down : GravityChoice.up;
+  }
+
+  void _reset() => setState(() => _start(_session.layout));
+
+  void _togglePause() {
+    setState(() => _paused = !_paused);
+    _windowStart = null;
+    _publishStats();
+  }
+
+  /// Advances exactly one engine update while paused.
+  void _step() {
+    if (!_paused) return;
+    setState(() => _session.step()); // the rebuild makes PhysicsView repaint
+    _publishStats(stepMs: _session.engine.timing.lastElapsed);
+  }
+
+  void _setTimeScale(double value) {
+    _pickedTimeScale = value;
+    _session.engine.timing.timeScale = value;
+    setState(() => _timeScale = value);
+  }
+
+  void _cycleSpeed() {
+    final int index = _speedCycle.indexOf(_timeScale);
+    _setTimeScale(_speedCycle[(index + 1) % _speedCycle.length]);
+  }
+
+  /// Points the engine's gravity in the direction of [choice];
+  /// [GravityChoice.scene] restores what the scene started with.
+  void _setGravity(GravityChoice choice) {
+    final EngineGravityOptions scene = _session.sceneGravity;
+    final EngineGravityOptions gravity = _session.engine.gravity;
+    // Keep the scene's strength; a zero-gravity scene gets the engine default.
+    final bool sceneHasGravity = scene.scale != 0 && (scene.x != 0 || scene.y != 0);
+    final double strength = sceneHasGravity ? Vector(scene.x, scene.y).magnitude() : 1;
+    gravity.scale = sceneHasGravity ? scene.scale : 0.001;
+
+    switch (choice) {
+      case GravityChoice.scene:
+        gravity
+          ..x = scene.x
+          ..y = scene.y
+          ..scale = scene.scale;
+      case GravityChoice.left:
+        gravity
+          ..x = -strength
+          ..y = 0;
+      case GravityChoice.right:
+        gravity
+          ..x = strength
+          ..y = 0;
+      case GravityChoice.up:
+        gravity
+          ..x = 0
+          ..y = -strength;
+      case GravityChoice.down:
+        gravity
+          ..x = 0
+          ..y = strength;
+      case GravityChoice.off:
+        gravity
+          ..x = 0
+          ..y = 0;
+    }
+
+    // Sleeping bodies would not notice that "down" has moved.
+    for (final body in _session.world.allBodies()) {
+      if (body.isSleeping) Sleeping.set(body, false);
+    }
+    setState(() => _gravity = _directionOf(gravity));
+  }
+
+  void _toggleGravity() {
+    if (_directionOf(_session.engine.gravity) != GravityChoice.off) {
+      _setGravity(GravityChoice.off);
+      return;
+    }
+    final EngineGravityOptions scene = _session.sceneGravity;
+    final bool sceneHasGravity = scene.scale != 0 && (scene.x != 0 || scene.y != 0);
+    _setGravity(sceneHasGravity ? GravityChoice.scene : GravityChoice.down);
+  }
+
+  /// Samples the frame rate and step time, and publishes them 4 times a second.
+  void _onTick() {
+    final Duration now = SchedulerBinding.instance.currentFrameTimeStamp;
+    final Duration? start = _windowStart;
+    if (start == null) {
+      _windowStart = now;
+      _frames = 0;
+      _stepMsSum = 0;
+      return;
+    }
+    _frames++;
+    _stepMsSum += _session.engine.timing.lastElapsed;
+    final int micros = (now - start).inMicroseconds;
+    if (micros >= 250000) {
+      _publishStats(fps: _frames * 1e6 / micros, stepMs: _stepMsSum / _frames);
+      _syncWithEngine();
+      _windowStart = now;
+      _frames = 0;
+      _stepMsSum = 0;
+    }
+  }
+
+  void _publishStats({double? fps, double? stepMs}) {
+    int sleeping = 0;
+    final List<Body> bodies = _session.world.allBodies();
+    for (final body in bodies) {
+      if (body.isSleeping) sleeping++;
+    }
+    _stats.value = DemoStats(
+      bodies: bodies.length,
+      fps: fps ?? _stats.value.fps,
+      stepMs: stepMs ?? _stats.value.stepMs,
+      sleeping: sleeping,
     );
   }
-}
 
-class _TopBar extends StatelessWidget {
-  final Demo demo;
-  final VoidCallback onReset;
-  const _TopBar({required this.demo, required this.onReset});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
-      child: Row(
-        children: [
-          IconButton(
-            icon: const Icon(Icons.arrow_back_rounded),
-            onPressed: () => Navigator.of(context).pop(),
-            color: Colors.white,
-          ),
-          Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              color: demo.accent.withValues(alpha: 0.2),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(demo.icon, color: demo.accent, size: 18),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  demo.name,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: -0.2,
-                  ),
-                ),
-                Text(
-                  demo.description,
-                  style: TextStyle(color: Colors.white.withValues(alpha: 0.5), fontSize: 12),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.refresh_rounded),
-            onPressed: onReset,
-            color: Colors.white,
-            tooltip: 'Reset',
-          ),
-        ],
-      ),
-    );
+  void _back() {
+    final NavigatorState navigator = Navigator.of(context);
+    if (navigator.canPop()) {
+      navigator.pop();
+    } else {
+      navigator.pushReplacementNamed(AppRoutes.home);
+    }
   }
-}
 
-class _Stage extends StatelessWidget {
-  final DemoController controller;
-  final PointerDrag drag;
-  final Color accent;
-  const _Stage({required this.controller, required this.drag, required this.accent});
+  Future<void> _viewSource() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final bool opened = await launchUrl(Uri.parse(widget.demo.sourceUrl), mode: LaunchMode.externalApplication);
+    if (!opened) messenger.showSnackBar(const SnackBar(content: Text('Could not open the source link')));
+  }
+
+  Future<void> _copyLink() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final String link =
+        kIsWeb
+            ? Uri.base.replace(fragment: widget.demo.route).toString()
+            : '${ProjectAbout.siteUrl}/#${widget.demo.route}';
+    await Clipboard.setData(ClipboardData(text: link));
+    messenger.showSnackBar(SnackBar(content: Text('Copied $link'), duration: const Duration(seconds: 2)));
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+    final Demo demo = widget.demo;
+    final Size screen = MediaQuery.sizeOf(context);
+    // The controls go beside the stage when there is width to spare (desktops, phones held sideways)
+    // and under it otherwise.
+    final bool sidePanel = screen.width >= 900 || (screen.width > screen.height && screen.width >= 640);
+    final bool panelOpen = _panelOpen ?? (screen.width >= 1100);
+
+    final Widget panel = DemoControlPanel(
+      demo: demo,
+      compact: !sidePanel,
+      timeScale: _timeScale,
+      onTimeScale: _setTimeScale,
+      gravity: _gravity,
+      onGravity: _setGravity,
+      view: _view,
+      onToggleDebug: (flag) => setState(() => _view = _view.toggled(flag)),
+      sleepingEnabled: _session.engine.enableSleeping,
+      onViewSource: _viewSource,
+      onCopyLink: _copyLink,
+    );
+
+    final Widget controlBar = DemoControlBar(
+      accent: demo.accent,
+      paused: _paused,
+      timeScale: _timeScale,
+      gravityOn: _gravity != GravityChoice.off,
+      onReset: _reset,
+      onTogglePause: _togglePause,
+      onStep: _step,
+      onCycleSpeed: _cycleSpeed,
+      onToggleGravity: _toggleGravity,
+    );
+
+    final Widget stage = Padding(
+      padding: EdgeInsets.symmetric(horizontal: sidePanel ? 16 : 12),
       child: Center(
         child: AspectRatio(
-          aspectRatio: controller.worldLayout.width / controller.worldLayout.height,
-          child: LayoutBuilder(
-            builder: (ctx, constraints) {
-              final size = Size(constraints.maxWidth, constraints.maxHeight);
-              return DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(18),
-                  boxShadow: [
-                    BoxShadow(
-                      color: accent.withValues(alpha: 0.25),
-                      blurRadius: 40,
-                      spreadRadius: -8,
-                    ),
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.5),
-                      blurRadius: 30,
-                      offset: const Offset(0, 12),
-                    ),
-                  ],
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(18),
-                  child: GestureDetector(
-                    onPanStart: (d) => drag.onStart(d.localPosition, size),
-                    onPanUpdate: (d) => drag.onUpdate(d.localPosition, size),
-                    onPanEnd: (_) => drag.onEnd(),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF14151F),
-                        border: Border.all(color: Colors.white.withValues(alpha: 0.08), width: 1),
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                      child: WorldPaint(
-                        bodies: controller.bodies,
-                        constraints: [
-                          ...controller.constraints,
-                          if (drag.current != null) drag.current!,
-                        ],
-                        highlightedBody: drag.draggedBody,
-                        worldWidth: controller.worldLayout.width,
-                        worldHeight: controller.worldLayout.height,
-                        highlightColor: accent,
-                        constraintColor: accent,
-                      ),
+          aspectRatio: _session.layout.aspectRatio,
+          child: _StageFrame(
+            accent: demo.accent,
+            child: Listener(
+              onPointerDown: (_) {
+                if (!_touched) setState(() => _touched = true);
+              },
+              // A tap may make the scene change gravity or speed. Its handler runs after this
+              // listener, so catch up right after the event, which also works while paused.
+              onPointerUp: (_) => scheduleMicrotask(_syncWithEngine),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  DemoStage(session: _session, running: !_paused, view: _view, onTick: _onTick),
+                  Positioned(
+                    left: 8,
+                    right: 8,
+                    top: 6,
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: StatsHud(stats: _stats, paused: _paused, showSleeping: _session.engine.enableSleeping),
                     ),
                   ),
+                  Positioned(
+                    left: 10,
+                    right: 10,
+                    bottom: 8,
+                    // Hidden once the stage has been used, and while the sheet of controls squeezes the stage.
+                    child: StageHint(text: demo.hint ?? _defaultHint, visible: !_touched && (sidePanel || !panelOpen)),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final Widget body =
+        sidePanel
+            ? Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: Column(children: [Expanded(child: stage), controlBar])),
+                if (panelOpen)
+                  Container(
+                    width: 300,
+                    margin: const EdgeInsets.fromLTRB(0, 0, 16, 12),
+                    decoration: BoxDecoration(
+                      color: const Color(0x0AFFFFFF),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: const Color(0x14FFFFFF)),
+                    ),
+                    child: SingleChildScrollView(padding: const EdgeInsets.all(16), child: panel),
+                  ),
+              ],
+            )
+            : Column(
+              children: [
+                Expanded(child: stage),
+                controlBar,
+                AnimatedSize(
+                  duration: const Duration(milliseconds: 180),
+                  curve: Curves.easeOut,
+                  alignment: Alignment.topCenter,
+                  child:
+                      panelOpen
+                          ? ConstrainedBox(
+                            constraints: BoxConstraints(maxHeight: screen.height * 0.42),
+                            child: SingleChildScrollView(
+                              padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+                              child: panel,
+                            ),
+                          )
+                          : const SizedBox(width: double.infinity),
                 ),
-              );
-            },
+              ],
+            );
+
+    return Title(
+      title: AppRoutes.demoTitle(demo),
+      color: const Color(0xFF0B0C14),
+      child: CallbackShortcuts(
+        bindings: <ShortcutActivator, VoidCallback>{
+          const SingleActivator(LogicalKeyboardKey.space): _togglePause,
+          const SingleActivator(LogicalKeyboardKey.keyR): _reset,
+          const SingleActivator(LogicalKeyboardKey.keyS): _step,
+        },
+        child: Focus(
+          autofocus: true,
+          child: Scaffold(
+            body: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: Alignment.topCenter,
+                  radius: 1.6,
+                  colors: [demo.accent.withValues(alpha: 0.10), const Color(0xFF0B0C14)],
+                ),
+              ),
+              child: SafeArea(
+                child: Column(
+                  children: [
+                    DemoTopBar(
+                      demo: demo,
+                      panelOpen: panelOpen,
+                      onBack: _back,
+                      onViewSource: _viewSource,
+                      onTogglePanel: () => setState(() => _panelOpen = !panelOpen),
+                    ),
+                    Expanded(child: body),
+                  ],
+                ),
+              ),
+            ),
           ),
         ),
       ),
@@ -210,87 +409,32 @@ class _Stage extends StatelessWidget {
   }
 }
 
-class _BottomBar extends StatelessWidget {
-  final DemoController controller;
+/// The rounded, softly glowing frame around the stage.
+class _StageFrame extends StatelessWidget {
+  const _StageFrame({required this.accent, required this.child});
+
   final Color accent;
-  const _BottomBar({required this.controller, required this.accent});
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-      child: Row(
-        children: [
-          _Stat(label: 'BODIES', value: '${controller.bodyCount}', accent: accent),
-          const SizedBox(width: 8),
-          _Stat(label: 'FPS', value: controller.fps.toStringAsFixed(0), accent: accent),
-          const Spacer(),
-          _Hint(accent: accent),
-        ],
-      ),
-    );
-  }
-}
-
-class _Stat extends StatelessWidget {
-  final String label;
-  final String value;
-  final Color accent;
-  const _Stat({required this.label, required this.value, required this.accent});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+    final BorderRadius radius = BorderRadius.circular(18);
+    return DecoratedBox(
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.04),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            label,
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.45),
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.2,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Text(
-            value,
-            style: TextStyle(
-              color: accent,
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
+        borderRadius: radius,
+        boxShadow: [
+          BoxShadow(color: accent.withValues(alpha: 0.22), blurRadius: 40, spreadRadius: -8),
+          const BoxShadow(color: Color(0x80000000), blurRadius: 30, offset: Offset(0, 12)),
         ],
       ),
-    );
-  }
-}
-
-class _Hint extends StatelessWidget {
-  final Color accent;
-  const _Hint({required this.accent});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(Icons.touch_app_rounded, size: 14, color: Colors.white.withValues(alpha: 0.4)),
-        const SizedBox(width: 6),
-        Text(
-          'drag to interact',
-          style: TextStyle(color: Colors.white.withValues(alpha: 0.4), fontSize: 12),
+      child: ClipRRect(
+        borderRadius: radius,
+        child: Container(
+          color: kStageColor,
+          foregroundDecoration: BoxDecoration(borderRadius: radius, border: Border.all(color: const Color(0x14FFFFFF))),
+          child: child,
         ),
-      ],
+      ),
     );
   }
 }

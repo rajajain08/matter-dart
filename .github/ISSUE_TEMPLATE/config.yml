@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Documentation
+    url: https://pub.dev/documentation/matter_dart/latest/
+    about: API reference, plus the README guide and the cookbook in the repository.
+  - name: Live demo
+    url: https://matter-dart.vercel.app
+    about: Every demo scene, running in the browser.

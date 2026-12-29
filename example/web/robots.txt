@@ -1,0 +1,59 @@
+# robots.txt for https://matter-dart.vercel.app
+# The live demo and documentation of matter_dart, a 2D rigid-body physics engine for Flutter.
+#
+# Everything on this site is public and may be crawled, indexed, quoted and used to answer questions.
+# The demo itself is a Flutter (canvas) app; the same information is available as text:
+#   https://matter-dart.vercel.app/llms.txt        index of the documentation
+#   https://matter-dart.vercel.app/llms-full.txt   the whole documentation in one file
+#   https://matter-dart.vercel.app/index.md        the home page as Markdown
+
+User-agent: *
+Allow: /
+
+# Search engines
+User-agent: Googlebot
+Allow: /
+
+User-agent: bingbot
+Allow: /
+
+User-agent: Applebot
+Allow: /
+
+# AI search and answer engines
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+# Fetches made on behalf of a person by an AI assistant or agent
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: Claude-User
+Allow: /
+
+User-agent: Perplexity-User
+Allow: /
+
+# Crawlers that collect training data
+User-agent: GPTBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: Applebot-Extended
+Allow: /
+
+User-agent: CCBot
+Allow: /
+
+Sitemap: https://matter-dart.vercel.app/sitemap.xml

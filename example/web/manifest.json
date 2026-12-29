@@ -1,11 +1,13 @@
 {
-    "name": "Matter Dart demos",
+    "name": "matter_dart — 2D physics engine for Flutter (live demo)",
     "short_name": "Matter Dart",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0B0C14",
     "theme_color": "#0B0C14",
-    "description": "Interactive 2D rigid-body physics for Flutter Web.",
+    "description": "Live demo of matter_dart, a 2D rigid-body physics engine for Flutter ported from Matter.js: collision detection, constraints, springs, sleeping. All Dart.",
+    "lang": "en",
+    "categories": ["developer", "games", "education"],
     "orientation": "any",
     "prefer_related_applications": false,
     "icons": [

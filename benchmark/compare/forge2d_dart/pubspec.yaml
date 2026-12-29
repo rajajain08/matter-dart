@@ -1,0 +1,21 @@
+name: matter_dart_bench_forge2d_dart
+description: Runs the matter_dart benchmark scenes in forge2d 0.14 (the pure Dart port of Box2D 2.x) next to matter_dart.
+publish_to: "none"
+version: 0.0.0
+
+environment:
+  sdk: ">=3.8.0 <4.0.0"
+  flutter: ">=3.29.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  matter_dart:
+    path: ../../..
+  # The last release written in Dart. From 0.15 on forge2d binds to the native Box2D v3 (see ../forge2d_native).
+  forge2d: 0.14.2+1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0

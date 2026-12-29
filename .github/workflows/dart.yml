@@ -6,22 +6,74 @@ on:
   pull_request:
     branches: [main]
 
-jobs:
-  build:
-    name: Test on Flutter ${{ matrix.channel }}
-    runs-on: ubuntu-latest
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
-    strategy:
-      fail-fast: false
-      matrix:
-        channel: [stable]
+# The Flutter version the strict checks run with. `dart format` and the lints change between releases, so the
+# format check and `--fatal-infos` are tied to one version, which is raised on purpose (together with whatever the
+# new formatter and analyzer ask for). The newest stable release and the oldest supported one have jobs of their own.
+env:
+  FLUTTER_VERSION: 3.44.2
+
+jobs:
+  package:
+    name: Package
+    runs-on: ubuntu-latest
 
     steps:
       - uses: actions/checkout@v4
 
       - uses: subosito/flutter-action@v2
         with:
-          channel: ${{ matrix.channel }}
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Show Flutter version
+        run: flutter --version
+
+      - name: Install package dependencies
+        run: flutter pub get
+
+      - name: Check formatting
+        run: dart format --output=none --set-exit-if-changed lib test benchmark tool
+
+      - name: Analyze package
+        run: flutter analyze --fatal-infos lib test benchmark tool
+
+      - name: Run package tests
+        run: flutter test
+
+      # The same tests compiled to JavaScript, where every number is a double: proves the web build of the engine
+      # (and the Matter.js parity) rather than assuming it.
+      - name: Run package tests in a browser
+        run: tool/test_web.sh
+
+      - name: Docs are generated from the example apps
+        run: dart run tool/sync_docs.dart --check
+
+      - name: Every code block in the docs compiles
+        run: dart run tool/check_doc_snippets.dart
+
+      - name: Validate skills
+        run: dart run skills_lint --skills-directory skills/ --published-skill-name --check-relative-paths
+
+      - name: Publish dry run
+        run: flutter pub publish --dry-run
+
+  # Whatever Flutter's stable channel is today: the package has to analyze without errors or warnings and pass its
+  # tests there, natively and in a browser. New lints and formatter changes do not fail this job.
+  latest-flutter:
+    name: Newest stable Flutter
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
           cache: true
 
       - name: Show Flutter version
@@ -31,19 +83,75 @@ jobs:
         run: flutter pub get
 
       - name: Analyze package
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos lib test
 
       - name: Run package tests
         run: flutter test
+
+      - name: Run package tests in a browser
+        run: tool/test_web.sh
+
+  # The package says it works from Flutter 3.29 (pubspec.yaml). Prove it: an app created with that Flutter depends
+  # on the package and runs a test that touches the engine, the factories and the widgets.
+  oldest-flutter:
+    name: Oldest supported Flutter (3.29)
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.29.0
+          cache: true
+
+      - name: Show Flutter version
+        run: flutter --version
+
+      - name: Create an app that depends on the package
+        run: |
+          flutter create --no-pub --platforms=web --project-name consumer "$RUNNER_TEMP/consumer"
+          cd "$RUNNER_TEMP/consumer"
+          flutter pub add "matter_dart:{\"path\":\"$GITHUB_WORKSPACE\"}"
+          rm -f test/widget_test.dart
+          cp "$GITHUB_WORKSPACE/tool/consumer_smoke/smoke_test.dart" test/smoke_test.dart
+          cp "$GITHUB_WORKSPACE/example/lib/examples/quick_start.dart" lib/main.dart
+
+      - name: Analyze and test the app
+        working-directory: ${{ runner.temp }}/consumer
+        run: |
+          flutter analyze --no-fatal-infos --no-fatal-warnings
+          flutter test
+
+  example:
+    name: Example app
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
 
       - name: Install example dependencies
         run: flutter pub get
         working-directory: example
 
+      - name: Check example formatting
+        run: dart format --output=none --set-exit-if-changed lib test
+        working-directory: example
+
       - name: Analyze example
-        run: flutter analyze
+        run: flutter analyze --fatal-infos
         working-directory: example
 
       - name: Run example tests
         run: flutter test
+        working-directory: example
+
+      - name: Build web demo
+        run: flutter build web --release --wasm
         working-directory: example

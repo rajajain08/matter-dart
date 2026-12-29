@@ -2,22 +2,37 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'ui/home_page.dart';
-import 'ui/web_home_page.dart';
+import 'ui/app_routes.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   if (!kIsWeb) {
-    SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.light,
-    ));
+    SystemChrome.setSystemUIOverlayStyle(
+      const SystemUiOverlayStyle(statusBarColor: Colors.transparent, statusBarIconBrightness: Brightness.light),
+    );
   }
   runApp(const MatterDartDemoApp());
 }
 
-class MatterDartDemoApp extends StatelessWidget {
-  const MatterDartDemoApp({Key? key}) : super(key: key);
+/// The matter_dart demo gallery.
+///
+/// Every page has its own URL (see [AppRoutes]): `/` is the gallery,
+/// `/demo/<slug>` a scene and `/suika` the game. On the web these are hash
+/// URLs such as `https://matter-dart.vercel.app/#/demo/chain`, so a scene can
+/// be linked to directly and the browser's Back button works.
+class MatterDartDemoApp extends StatefulWidget {
+  const MatterDartDemoApp({super.key, this.initialRoute});
+
+  /// The route to open first. Null means the one in the browser's address
+  /// bar (on the web) or the home page.
+  final String? initialRoute;
+
+  @override
+  State<MatterDartDemoApp> createState() => _MatterDartDemoAppState();
+}
+
+class _MatterDartDemoAppState extends State<MatterDartDemoApp> {
+  final TitleObserver _titleObserver = TitleObserver();
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +40,7 @@ class MatterDartDemoApp extends StatelessWidget {
     final base = ThemeData(brightness: Brightness.dark, useMaterial3: true);
 
     return MaterialApp(
-      title: 'Matter Dart Demos',
+      title: AppRoutes.homeTitle,
       debugShowCheckedModeBanner: false,
       theme: base.copyWith(
         scaffoldBackgroundColor: scaffoldBg,
@@ -38,12 +53,7 @@ class MatterDartDemoApp extends StatelessWidget {
           backgroundColor: Colors.transparent,
           elevation: 0,
           centerTitle: false,
-          titleTextStyle: TextStyle(
-            color: Colors.white,
-            fontSize: 20,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 0.2,
-          ),
+          titleTextStyle: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w600, letterSpacing: 0.2),
         ),
         textTheme: base.textTheme.apply(
           bodyColor: const Color(0xFFE5E7EB),
@@ -51,7 +61,10 @@ class MatterDartDemoApp extends StatelessWidget {
           fontFamily: kIsWeb ? 'DM Sans' : null,
         ),
       ),
-      home: kIsWeb ? const WebDemoHomePage() : const HomePage(),
+      initialRoute: widget.initialRoute,
+      onGenerateRoute: AppRoutes.onGenerateRoute,
+      onGenerateInitialRoutes: AppRoutes.onGenerateInitialRoutes,
+      navigatorObservers: <NavigatorObserver>[_titleObserver],
     );
   }
 }

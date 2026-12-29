@@ -72,3 +72,11 @@ build/
 !**/ios/**/default.mode2v3
 !**/ios/**/default.pbxuser
 !**/ios/**/default.perspectivev3
+
+# Node (tool/matterjs_parity)
+node_modules/
+
+# Web build output copied for Vercel
+build-web/
+/flutter/
+test/generated_doc_snippets/

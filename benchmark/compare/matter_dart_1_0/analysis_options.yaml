@@ -1,0 +1,9 @@
+include: package:flutter_lints/flutter.yaml
+
+formatter:
+  page_width: 120
+
+linter:
+  rules:
+    # The scenes and the timing loop are shared with the example app and are imported from its lib folder by path.
+    avoid_relative_lib_imports: false
