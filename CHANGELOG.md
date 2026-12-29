@@ -147,6 +147,8 @@ changes; see [Migrating from 1.x](#migrating-from-1x).
 - `Composite.add` and `remove` accept a single object or a list and return the composite; adding an object that is
   already present is ignored.
 - Default body colours are picked deterministically from the body id instead of at random.
+- The package no longer imports Flutter's Material library, only `widgets`: it has no opinion about the design
+  system of the app around it, and stays clear of the deprecation of `package:flutter/material.dart` in Flutter 3.47.
 - Minimum SDK is Dart 3.7 / Flutter 3.29.
 
 ### Fixed
