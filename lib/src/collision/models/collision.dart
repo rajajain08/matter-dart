@@ -81,6 +81,10 @@ class Collision {
   /// Solver bookkeeping: the pair this result belongs to, once it has one.
   Pair? pair;
 
+  /// Solver bookkeeping, for circle contacts: whether the solver last left the contact with a load on it (the
+  /// two bodies had to be held apart).
+  bool carriedLoad = false;
+
   /// Creates a collision record.
   Collision({
     this.collided = false,
@@ -117,18 +121,43 @@ class Collision {
 /// final hero = Bodies.circle(0, 0, 10, BodyOptions(collisionFilter: CollisionFilter(category: player, mask: wall)));
 /// ```
 class CollisionFilter {
+  /// Engine bookkeeping: goes up whenever a filter is changed or a body is given another one. The broadphase,
+  /// which leaves out pairs that can never collide, looks for bodies whose filter has changed only when this has.
+  static int changes = 0;
+
   /// Collision group. Positive: always collide with the same group.
   /// Negative: never collide with the same group. 0: use [category]/[mask].
-  int group;
+  int get group => _group;
+  set group(int value) {
+    _group = value;
+    changes++;
+  }
+
+  int _group;
 
   /// Bit mask of the categories this body collides with.
-  int mask;
+  int get mask => _mask;
+  set mask(int value) {
+    _mask = value;
+    changes++;
+  }
+
+  int _mask;
 
   /// The category bit this body belongs to (a power of two up to `2^31`).
-  int category;
+  int get category => _category;
+  set category(int value) {
+    _category = value;
+    changes++;
+  }
+
+  int _category;
 
   /// Creates a filter. The defaults collide with everything.
-  CollisionFilter({this.group = 0, this.mask = 0xFFFFFFFF, this.category = 0x0001});
+  CollisionFilter({int group = 0, int mask = 0xFFFFFFFF, int category = 0x0001})
+    : _group = group,
+      _mask = mask,
+      _category = category;
 
   /// Returns an independent copy of this filter.
   CollisionFilter copy() => CollisionFilter(group: group, mask: mask, category: category);

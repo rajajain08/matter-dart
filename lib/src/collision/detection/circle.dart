@@ -2,8 +2,6 @@ import 'dart:math' as math;
 
 import 'package:matter_dart/src/body/body.dart';
 import 'package:matter_dart/src/collision/models/collision.dart';
-import 'package:matter_dart/src/collision/models/contact.dart';
-import 'package:matter_dart/src/collision/models/pair.dart';
 import 'package:matter_dart/src/geometry/vector.dart';
 import 'package:matter_dart/src/geometry/vertices.dart';
 
@@ -28,13 +26,7 @@ abstract final class CircleCollision {
 
   /// Whether the contact [previous] belongs to was there a step ago and carried a load then: the solver had to
   /// push the two bodies apart.
-  static bool _carriedLoad(Collision? previous) {
-    if (previous == null || !previous.collided) return false;
-    final Pair? pair = previous.pair;
-    if (pair == null) return false;
-    final List<Contact> contacts = pair.activeContacts;
-    return contacts.isNotEmpty && contacts[0].normalImpulse < 0;
-  }
+  static bool _carriedLoad(Collision? previous) => previous != null && previous.collided && previous.carriedLoad;
 
   /// Circle versus circle collision.
   ///
@@ -237,8 +229,8 @@ abstract final class CircleCollision {
     if (circleParent.wasShoved && polyParent.isStatic) {
       // Since contacts were last looked for it has also been moved by the position solver (pushed out of its
       // neighbours), possibly a long way when a pile comes apart: that is part of how it got here.
-      moveX = (circleParent.position.x - circleParent.preShove.x) - (polyParent.position.x - polyParent.positionPrev.x);
-      moveY = (circleParent.position.y - circleParent.preShove.y) - (polyParent.position.y - polyParent.positionPrev.y);
+      moveX = (circleParent.position.x - circleParent.preShoveX) - (polyParent.position.x - polyParent.positionPrev.x);
+      moveY = (circleParent.position.y - circleParent.preShoveY) - (polyParent.position.y - polyParent.positionPrev.y);
     }
 
     if (!resolved && (moveX != 0 || moveY != 0)) {

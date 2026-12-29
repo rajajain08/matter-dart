@@ -110,6 +110,42 @@ class Body extends MatterObject {
   /// Solver state: number of active contacts this step.
   int totalContacts = 0;
 
+  /// Solver state: whether the position solver moved this body in the last
+  /// step, and from where ([preShoveX], [preShoveY]). A circle that is found
+  /// inside a static body right afterwards is known to have been pushed in
+  /// from there.
+  bool wasShoved = false;
+
+  /// Solver state: the x the body was at before the position solver last
+  /// moved it; see [wasShoved].
+  double preShoveX = 0;
+
+  /// Solver state: the y that goes with [preShoveX].
+  double preShoveY = 0;
+
+  /// Solver state, for circles: a contact of the step in progress in which
+  /// this circle lies on a face of a static body. Once the solver has moved
+  /// the bodies it makes sure the circle's centre is still in front of that
+  /// face, whatever its neighbours did to it.
+  Collision? heldCollision;
+
+  /// Solver state: a second contact like [heldCollision] (a circle in a
+  /// corner lies on two faces).
+  Collision? heldCollision2;
+
+  /// Solver state: the [heldCollision] of the last step in which this body's
+  /// contacts were looked for. A sleeping circle keeps it, so that it is
+  /// still held in front of the face it sleeps on in the step it is woken.
+  Collision? restCollision;
+
+  /// Solver state: the [heldCollision2] that goes with [restCollision].
+  Collision? restCollision2;
+
+  /// Solver state: `true` for the rest of the step in which a contact woke
+  /// this body. Its contacts with static bodies were not looked for in that
+  /// step.
+  bool wokeInStep = false;
+
   /// Linear speed (magnitude of [velocity]) after the last update. Read-only.
   double speed = 0;
 
@@ -218,7 +254,13 @@ class Body extends MatterObject {
   double frictionAir = 0.01;
 
   /// Decides which bodies this one may collide with.
-  CollisionFilter collisionFilter = CollisionFilter();
+  CollisionFilter get collisionFilter => _collisionFilter;
+  set collisionFilter(CollisionFilter value) {
+    _collisionFilter = value;
+    CollisionFilter.changes++;
+  }
+
+  CollisionFilter _collisionFilter = CollisionFilter();
 
   /// How far bodies may sink into each other before being pushed apart.
   double slop = 0.05;
@@ -460,38 +502,6 @@ class Body extends MatterObject {
   ///
   /// Not part of the API for applications. @nodoc
   Vertex? supportEnd;
-
-  /// Solver state: whether the position solver moved this body in the last
-  /// step, and from where ([preShove]). A circle that is found inside a
-  /// static body right afterwards is known to have been pushed in from there.
-  bool wasShoved = false;
-
-  /// Solver state: where the body was before the position solver last moved
-  /// it; see [wasShoved].
-  final Vector preShove = Vector(0, 0);
-
-  /// Solver state, for circles: a contact of the step in progress in which
-  /// this circle lies on a face of a static body. Once the solver has moved
-  /// the bodies it makes sure the circle's centre is still in front of that
-  /// face, whatever its neighbours did to it.
-  Collision? heldCollision;
-
-  /// Solver state: a second contact like [heldCollision] (a circle in a
-  /// corner lies on two faces).
-  Collision? heldCollision2;
-
-  /// Solver state: the [heldCollision] of the last step in which this body's
-  /// contacts were looked for. A sleeping circle keeps it, so that it is
-  /// still held in front of the face it sleeps on in the step it is woken.
-  Collision? restCollision;
-
-  /// Solver state: the [heldCollision2] that goes with [restCollision].
-  Collision? restCollision2;
-
-  /// Solver state: `true` for the rest of the step in which a contact woke
-  /// this body. Its contacts with static bodies were not looked for in that
-  /// step.
-  bool wokeInStep = false;
 
   /// Solver state: how far constraint damping has moved [positionPrev] during
   /// the step [dampingStamp]. Damping slows a body by shifting its previous

@@ -510,7 +510,11 @@ class Engine with Eventful {
     }
 
     // Bodies marked as bullets are stopped at the first static body in their way.
-    _sweepBullets(allBodies);
+    final List<Body>? bullets = _bullets;
+    if (bullets != null) {
+      _bullets = null;
+      _sweepBullets(bullets, allBodies);
+    }
 
     // Broadphase pass: find potential collision pairs.
     final bool worldModified = world.isModified;
@@ -574,12 +578,14 @@ class Engine with Eventful {
   /// How deep a bullet is left in the body it was stopped at, for the ordinary contact to take over.
   static const double _bulletOverlap = 0.5;
 
+  // The bullets met while the bodies were integrated in this step, if any.
+  List<Body>? _bullets;
+
   /// Sweeps the way each bullet ([Body.isBullet]) travelled in this step for static bodies, and moves it back to
   /// the first one it met.
-  void _sweepBullets(List<Body> bodies) {
-    for (int i = 0; i < bodies.length; i++) {
-      final Body body = bodies[i];
-      if (!body.isBullet) continue;
+  void _sweepBullets(List<Body> bullets, List<Body> bodies) {
+    for (int i = 0; i < bullets.length; i++) {
+      final Body body = bullets[i];
       if (body.isStatic || body.isSleeping || body.isSensor || body.isFrozen) continue;
       final double moveX = body.position.x - body.positionPrev.x, moveY = body.position.y - body.positionPrev.y;
       final double? radius = body.circleRadius;
@@ -1081,6 +1087,7 @@ class Engine with Eventful {
       final Body body = bodies[i];
       final int lastStamp = body.stepStamp;
       body.stepStamp = stamp;
+      if (body.isBullet) (_bullets ??= <Body>[]).add(body);
 
       if (body.isStatic || body.isSleeping) {
         if (isFirst) {

@@ -270,6 +270,7 @@ class Pair {
     } else {
       this.isActive = false;
       activeContacts.clear();
+      collision.carriedLoad = false;
     }
   }
 

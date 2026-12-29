@@ -47,6 +47,9 @@ class Grid {
   // emptied, and a body whose region "has not changed" would otherwise never be put into a bucket.
   bool _needsRebuild = true;
 
+  // The value of [CollisionFilter.changes] when the bodies' filters were last compared with what the grid holds.
+  int _filterChanges = -1;
+
   /// Re-buckets the [bodies] that moved to different cells and refreshes
   /// [pairsList]. With [forceUpdate] every body is re-bucketed.
   ///
@@ -67,14 +70,18 @@ class Grid {
     // pairs of a cloth or a chain. So a body whose filter has changed since it was put in is taken out here, with
     // the pairs it had, and put back in below with the pairs it has now. This comes before anything else is
     // moved: the counts of its old pairs are only right as long as every body is where it was.
-    for (int index = 0; index < bodies.length; index++) {
+    // (Looked for only when some filter somewhere was changed, or everything is put in anew.)
+    final int filterChanges = CollisionFilter.changes;
+    final int bodiesToCheck = !forceUpdate && filterChanges != _filterChanges ? bodies.length : 0;
+    _filterChanges = filterChanges;
+    for (int index = 0; index < bodiesToCheck; index++) {
       final Body body = bodies[index];
       final CollisionFilter filter = body.collisionFilter;
       if (filter.group == body.gridGroup && filter.category == body.gridCategory && filter.mask == body.gridMask) {
         continue;
       }
       final Region? old = body.region;
-      if (old != null && !forceUpdate) {
+      if (old != null) {
         for (int col = old.startCol; col <= old.endCol; col++) {
           for (int row = old.startRow; row <= old.endRow; row++) {
             final List<Body>? bucket = buckets[_key(col, row)];
@@ -84,10 +91,6 @@ class Grid {
         body.region = null;
         gridChanged = true;
       }
-      body
-        ..gridGroup = filter.group
-        ..gridCategory = filter.category
-        ..gridMask = filter.mask;
     }
 
     for (int index = 0; index < bodies.length; index++) {
@@ -109,7 +112,13 @@ class Grid {
       final Region? old = forceUpdate ? null : body.region;
 
       if (old == null) {
-        // First time in the grid: add to every cell of the new region.
+        // First time in the grid (or back in after its filter changed): note the filter it goes in with, and add
+        // it to every cell of the new region.
+        final CollisionFilter filter = body.collisionFilter;
+        body
+          ..gridGroup = filter.group
+          ..gridCategory = filter.category
+          ..gridMask = filter.mask;
         for (int col = startCol; col <= endCol; col++) {
           for (int row = startRow; row <= endRow; row++) {
             _bucketAddBody(_bucket(col, row), body);
@@ -191,25 +200,30 @@ class Grid {
     // Add new pairs. Pairs between two static bodies are tracked as well (and
     // skipped by the detector), so the counts stay right when a body is
     // switched between static and dynamic.
-    final CollisionFilter filter = body.collisionFilter;
-    final int group = filter.group, category = filter.category, mask = filter.mask;
     for (int index = 0; index < bucket.length; index++) {
       final Body bodyB = bucket[index];
       if (identical(body, bodyB)) continue;
 
-      // Two that can never collide (the test of Detector.canCollide) are not a pair.
-      final CollisionFilter other = bodyB.collisionFilter;
-      if (group == other.group && group != 0) {
-        if (group < 0) continue;
-      } else if ((mask & other.category) == 0 || (other.mask & category) == 0) {
-        continue;
-      }
-
       // Keep track of the number of buckets the pair exists in.
       final int pairKey = Pair.keyOf(body, bodyB);
       final GridPair? pair = _pairs[pairKey];
-      if (pair != null) {
+      if (pair != null && pair.pairCount > 0) {
+        // Already a pair in another cell: the two may collide.
         pair.pairCount++;
+        continue;
+      }
+
+      // Two that can never collide (the test of Detector.canCollide, on the filter values the grid holds for
+      // each body) are not made a pair. (Tested once per pair, not once per shared cell.)
+      final int group = body.gridGroup;
+      if (group == bodyB.gridGroup && group != 0) {
+        if (group < 0) continue;
+      } else if ((body.gridMask & bodyB.gridCategory) == 0 || (bodyB.gridMask & body.gridCategory) == 0) {
+        continue;
+      }
+      if (pair != null) {
+        // (An entry that had run out and was about to be dropped.)
+        pair.pairCount = 1;
       } else {
         _pairs[pairKey] = GridPair(body, bodyB, 1);
       }

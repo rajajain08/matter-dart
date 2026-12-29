@@ -212,8 +212,8 @@ abstract final class Resolver {
         final Vector velocity = body.velocity;
         body
           ..wasShoved = true
-          ..preShove.x = body.position.x
-          ..preShove.y = body.position.y;
+          ..preShoveX = body.position.x
+          ..preShoveY = body.position.y;
 
         // Update body geometry.
         for (int j = 0; j < body.parts.length; j++) {
@@ -563,6 +563,8 @@ abstract final class Resolver {
           }
           contact.normalLoad -= normalImpulse;
           if (contact.normalLoad < 0) contact.normalLoad = 0;
+          // (Read by the narrow phase in the next step, which has this record at hand but not the contact.)
+          collision.carriedLoad = contact.normalImpulse < 0;
 
           // A circle touches at a single point whose lever arm is parallel to
           // the normal, so Matter.js's shared impulse share and its
