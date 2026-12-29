@@ -8,8 +8,11 @@ cd "$(dirname "$0")/.."
 
 step() { printf '\n\033[1m== %s ==\033[0m\n' "$1"; }
 
+# benchmark/compare holds packages of their own, which `dart format` styles by their language versions: those are
+# only known where `pub get` has been run in each, so they are left out (as in CI).
 step "Format"
-dart format --output=none --set-exit-if-changed lib test benchmark tool example/lib example/test
+dart format --output=none --set-exit-if-changed lib test tool example/lib example/test \
+  benchmark/engine_benchmark.dart benchmark/profile_benchmark.dart benchmark/tool
 
 step "Analyze package"
 flutter analyze --fatal-infos lib test benchmark tool

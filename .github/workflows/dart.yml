@@ -36,8 +36,12 @@ jobs:
       - name: Install package dependencies
         run: flutter pub get
 
+      # benchmark/compare holds packages of their own, which `dart format` styles by their language versions: those
+      # are only known where `pub get` has been run in each, so they are left out here (and in tool/check.sh).
       - name: Check formatting
-        run: dart format --output=none --set-exit-if-changed lib test benchmark tool
+        run: >-
+          dart format --output=none --set-exit-if-changed lib test tool
+          benchmark/engine_benchmark.dart benchmark/profile_benchmark.dart benchmark/tool
 
       - name: Analyze package
         run: flutter analyze --fatal-infos lib test benchmark tool
