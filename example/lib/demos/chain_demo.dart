@@ -3,17 +3,27 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:matter_dart/matter_dart.dart';
 
-import '../core/demo.dart';
-import '../core/world_dimensions.dart';
+import '../core/scene.dart';
 
+const Color _accent = Color(0xFF8B5CF6);
+
+/// Constraints: eighteen links pinned end to end hang from a fixed point.
+/// The chain starts pulled to one side so it swings, and balls are thrown
+/// at it to show that the links collide with everything except each other.
 final Demo chainDemo = Demo(
+  slug: 'chain',
   name: 'Chain',
-  description: 'Constraint-linked rigid pendulum',
+  description: 'Links joined by constraints swing from a pin and get hit by balls',
+  category: DemoCategory.constraints,
   icon: Icons.link_rounded,
-  accent: const Color(0xFF8B5CF6),
-  build: _build,
+  accent: _accent,
+  sourceFile: 'chain_demo.dart',
+  hint: 'Grab the end of the chain and whip it around',
+  uses: ['Constraint', 'Body.nextGroup', 'CollisionFilter', 'constraintIterations'],
   constraintIterations: 6,
   positionIterations: 10,
+  build: _build,
+  onSetup: _setup,
 );
 
 const int _links = 18;
@@ -22,57 +32,79 @@ const double _linkH = 24;
 const double _gap = 2;
 
 void _build(Composite world, math.Random rng) {
-  final double anchorX = WorldDimensions.width / 2;
-  final double anchorY = WorldDimensions.wallThickness + 10;
+  final Vector anchor = Vector(WorldDimensions.centerX, WorldDimensions.innerTop + 10);
+  const double length = _links * (_linkH + _gap);
 
-  final int group = Body.nextGroup(true);
-  final List<Body> chain = _buildLinks(anchorX, anchorY, group);
-  final List<Constraint> joints = _buildJoints(chain, anchorX, anchorY);
+  // Start the chain straight but swung out to the left, as far as the walls allow.
+  final double reach = math.min(length * 0.85, WorldDimensions.innerWidth / 2 - 30);
+  final double swing = math.asin(reach / length);
+  final Vector along = Vector(-math.sin(swing), math.cos(swing));
+  final Vector halfLink = along * (_linkH / 2);
 
-  world.add(chain.cast<MatterObject>());
-  world.add(joints.cast<MatterObject>());
+  // Bodies sharing a negative group never collide with each other.
+  final filter = CollisionFilter(group: Body.nextGroup(true));
+  final List<Color> colors = ramp(shade(_accent, 0.45), shade(_accent, -0.15), _links);
+
+  final links = <Body>[
+    for (int i = 0; i < _links; i++)
+      Bodies.rectangle(
+        anchor.x + along.x * (_linkH / 2 + i * (_linkH + _gap)),
+        anchor.y + along.y * (_linkH / 2 + i * (_linkH + _gap)),
+        _linkW,
+        _linkH,
+        BodyOptions(
+          angle: swing,
+          density: 0.004,
+          friction: 0.5,
+          frictionAir: 0.012,
+          collisionFilter: filter,
+          chamfer: ChamferOptions(radius: [5]),
+          render: solid(colors[i]),
+        ),
+      ),
+  ];
+
+  final joints = <Constraint>[
+    // A zero-length constraint to a world point is a pin joint.
+    Constraint(pointA: anchor, bodyB: links.first, pointB: -halfLink, length: 0, stiffness: 1, damping: 0.1),
+    for (int i = 0; i < links.length - 1; i++)
+      Constraint(
+        bodyA: links[i],
+        pointA: halfLink,
+        bodyB: links[i + 1],
+        pointB: -halfLink,
+        length: _gap,
+        stiffness: 1,
+        damping: 0.1,
+        render: rope(shade(_accent, 0.6), anchors: true),
+      ),
+  ];
+
+  world.add(links);
+  world.add(joints);
 }
 
-List<Body> _buildLinks(double anchorX, double anchorY, int group) {
-  final filter = CollisionFilter(group: group, category: 0x0001, mask: 0xFFFFFFFF);
-  return List.generate(_links, (i) {
-    final double y = anchorY + (_linkH / 2) + i * (_linkH + _gap);
-    return Bodies.rectangle(
-      anchorX,
-      y,
-      _linkW,
-      _linkH,
+void _setup(DemoContext ctx) {
+  final balls = <Body>[];
+  bool fromRight = true;
+
+  // Throw a ball at the chain every few seconds, alternating sides.
+  ctx.every(3.5, delay: 2.2, () {
+    final double x = fromRight ? ctx.layout.innerRight - 24 : ctx.layout.innerLeft + 24;
+    final ball = Bodies.circle(
+      x,
+      ctx.layout.innerTop + 200,
+      15,
       BodyOptions(
-        frictionAir: 0.05,
-        density: 0.004,
-        friction: 0.5,
-        collisionFilter: filter,
+        density: 0.003,
+        restitution: 0.5,
+        velocity: Vector(fromRight ? -11 : 11, -4),
+        render: solid(const Color(0xFFF472B6)),
       ),
     );
+    fromRight = !fromRight;
+    balls.add(ball);
+    ctx.world.add(ball);
+    if (balls.length > 3) ctx.world.remove(balls.removeAt(0));
   });
-}
-
-List<Constraint> _buildJoints(List<Body> chain, double anchorX, double anchorY) {
-  final out = <Constraint>[
-    Constraint(
-      pointA: Vector(anchorX, anchorY),
-      bodyB: chain.first,
-      pointB: Vector(0, -_linkH / 2),
-      stiffness: 1.0,
-      damping: 0.1,
-      length: 0,
-    ),
-  ];
-  for (int i = 0; i < chain.length - 1; i++) {
-    out.add(Constraint(
-      bodyA: chain[i],
-      pointA: Vector(0, _linkH / 2),
-      bodyB: chain[i + 1],
-      pointB: Vector(0, -_linkH / 2),
-      stiffness: 1.0,
-      damping: 0.1,
-      length: _gap.toDouble(),
-    ));
-  }
-  return out;
 }

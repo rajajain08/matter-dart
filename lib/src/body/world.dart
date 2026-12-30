@@ -1,22 +1,24 @@
 import 'package:matter_dart/src/body/composite.dart';
 import 'package:matter_dart/src/body/support/models.dart';
 
-/// `World` is the top-level [Composite] holding everything in a simulation.
+/// The top-level [Composite] holding everything in a simulation.
 ///
-/// Matches matter-js semantics: `Matter.World` is an alias for `Matter.Composite`.
-/// Call `world.add(...)`, `world.remove(...)`, `world.clear(...)` like any Composite.
+/// As in Matter.js, a world is just a composite: use `add`, `remove` and
+/// `clear` like on any other. An `Engine` creates its own world, so you only
+/// need this class to build a world up front and hand it to the engine.
 class World extends Composite {
-  World() : super();
+  /// Creates an empty world.
+  World() : super(label: 'World');
 
+  /// Creates a world from [options].
   factory World.create([CompositeOptions? options]) {
-    final composite = Composite.create(options ?? CompositeOptions(label: 'World'));
-    return World()
-      ..id = composite.id
-      ..label = composite.label
-      ..parent = composite.parent
-      ..isModified = composite.isModified
-      ..bodies = composite.bodies
-      ..composites = composite.composites
-      ..constraints = composite.constraints;
+    options ??= CompositeOptions();
+    final world = World();
+    return world
+      ..id = options.id ?? world.id
+      ..label = options.label ?? world.label
+      ..parent = options.parent
+      ..isModified = options.isModified ?? false
+      ..adopt(options);
   }
 }

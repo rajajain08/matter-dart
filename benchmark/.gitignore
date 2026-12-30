@@ -1,0 +1,3 @@
+# Raw harness output and generated scene files; RESULTS.md is built from them.
+.cache/
+node_modules/

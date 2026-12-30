@@ -107,8 +107,7 @@ void main() {
       final dx = c.bodyB.position.x - c.bodyA.position.x;
       final dy = c.bodyB.position.y - c.bodyA.position.y;
       final dot = c.normal!.x * dx + c.normal!.y * dy;
-      expect(dot, lessThanOrEqualTo(0),
-          reason: 'SAT convention used by this engine: normal must face B→A');
+      expect(dot, lessThanOrEqualTo(0), reason: 'SAT convention used by this engine: normal must face B→A');
     });
   });
 
@@ -117,7 +116,7 @@ void main() {
       final engine = Engine.create(null);
       final circle = Bodies.circle(100, 50, 10, BodyOptions(restitution: 0.2));
       final floor = Bodies.rectangle(100, 200, 200, 20, BodyOptions(isStatic: true));
-      engine.world!.add([circle, floor]);
+      engine.world.add([circle, floor]);
 
       double minY = 0, maxY = 0;
       for (int i = 0; i < 300; i++) {
@@ -135,7 +134,7 @@ void main() {
       final circle = Bodies.circle(100, 50, 10, BodyOptions(restitution: 0.2));
       // thin floor: only 4 units thick
       final floor = Bodies.rectangle(100, 200, 200, 4, BodyOptions(isStatic: true));
-      engine.world!.add([circle, floor]);
+      engine.world.add([circle, floor]);
 
       double maxY = 0;
       for (int i = 0; i < 300; i++) {
@@ -143,8 +142,7 @@ void main() {
         if (circle.position.y > maxY) maxY = circle.position.y;
       }
       // floor spans y[198..202]; circle should sit on top with center ~188
-      expect(circle.position.y, lessThan(200),
-          reason: 'circle should not tunnel through thin floor');
+      expect(circle.position.y, lessThan(200), reason: 'circle should not tunnel through thin floor');
     });
 
     test('multiple circles stacked on floor', () {
@@ -155,14 +153,13 @@ void main() {
         Bodies.circle(100, 100, 10, null),
         Bodies.circle(100, 150, 10, null),
       ];
-      engine.world!.add([floor, ...circles]);
+      engine.world.add([floor, ...circles]);
 
       for (int i = 0; i < 300; i++) {
         engine.update(1000 / 60, 1);
       }
       for (final c in circles) {
-        expect(c.position.y, lessThan(291),
-            reason: 'no circle should pass through floor');
+        expect(c.position.y, lessThan(291), reason: 'no circle should pass through floor');
       }
     });
   });

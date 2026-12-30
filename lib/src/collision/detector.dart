@@ -1,68 +1,99 @@
 import 'package:matter_dart/src/body/body.dart';
-import 'package:matter_dart/src/core/engine.dart';
-
 import 'package:matter_dart/src/collision/broadphase/grid.dart';
 import 'package:matter_dart/src/collision/detection/circle.dart';
 import 'package:matter_dart/src/collision/detection/sat.dart';
 import 'package:matter_dart/src/collision/models/collision.dart';
 import 'package:matter_dart/src/collision/models/pair.dart';
+import 'package:matter_dart/src/core/engine.dart';
 
-class Detector {
-  /// Finds all collisions given a list of pairs.
+/// The collision mid and narrow phase: turns broadphase candidates into
+/// actual [Collision]s.
+abstract final class Detector {
+  /// Returns the collisions among the candidate [broadphasePairs].
+  ///
+  /// Pairs excluded by their [CollisionFilter]s are skipped, and so are pairs
+  /// in which neither body can be moved (static or sleeping), with one
+  /// exception: a static body that is moving (a kinematic body, a static body
+  /// moved by hand, a conveyor belt) is tested against sleeping bodies, so
+  /// that it wakes and pushes them.
   static List<Collision> collisions(List<GridPair> broadphasePairs, Engine engine) {
-    List<Collision> collisions = [];
-    Map<String, Pair> pairsTable = engine.pairs?.table ?? {};
+    final List<Collision> collisions = [];
+    final Map<int, Pair> pairsTable = engine.pairs.table;
+    CircleCollision.inStep = true;
 
     for (int index = 0; index < broadphasePairs.length; index++) {
-      Body bodyA = broadphasePairs[index].body1;
-      Body bodyB = broadphasePairs[index].body2;
+      final Body bodyA = broadphasePairs[index].body1;
+      final Body bodyB = broadphasePairs[index].body2;
 
-      if ((bodyA.isStatic || bodyA.isSleeping) && (bodyB.isStatic || bodyB.isSleeping)) continue;
+      final bool staticA = bodyA.isStatic, staticB = bodyB.isStatic;
+      if ((staticA || bodyA.isSleeping) && (staticB || bodyB.isSleeping)) {
+        // Neither can be moved, so there is nothing to resolve; unless one is a static body on the move, which has
+        // to wake the sleeper it runs into.
+        if (staticA == staticB || !(staticA ? bodyA : bodyB).isMoving) continue;
+      }
 
       if (!Detector.canCollide(bodyA.collisionFilter, bodyB.collisionFilter)) continue;
 
-      // Mid phase
-      if (bodyA.bounds!.overlaps(bodyB.bounds!)) {
-        for (int j = bodyA.parts.length > 1 ? 1 : 0; j < bodyA.parts.length; j++) {
-          Body partA = bodyA.parts[j];
+      // Mid phase.
+      if (!bodyA.bounds.overlaps(bodyB.bounds)) continue;
 
-          for (int k = bodyB.parts.length > 1 ? 1 : 0; k < bodyB.parts.length; k++) {
-            Body partB = bodyB.parts[k];
+      final int partsALength = bodyA.parts.length;
+      final int partsBLength = bodyB.parts.length;
 
-            if ((partA == bodyA && partB == bodyB) || partA.bounds!.overlaps(partB.bounds!)) {
-              // Find a previous collision we could reuse
-              String pairId = Pair.getPairId(partA, partB);
-              Pair? pair = pairsTable[pairId];
-              Collision? previousCollision;
+      if (partsALength == 1 && partsBLength == 1) {
+        final Collision? collision = _narrowPhase(bodyA, bodyB, pairsTable);
+        if (collision != null) collisions.add(collision);
+        continue;
+      }
 
-              if (pair != null && pair.isActive) {
-                previousCollision = pair.collision;
-              } else {
-                previousCollision = null;
-              }
+      for (int j = partsALength > 1 ? 1 : 0; j < partsALength; j++) {
+        final Body partA = bodyA.parts[j];
 
-              // Narrow phase — route by shape type
-              final bool aIsCircle = partA.circleRadius != null;
-              final bool bIsCircle = partB.circleRadius != null;
-              final Collision collision;
-              if (aIsCircle && bIsCircle) {
-                collision = CircleCollision.circleCircle(partA, partB, previousCollision);
-              } else if (aIsCircle || bIsCircle) {
-                collision = CircleCollision.circlePolygon(partA, partB, previousCollision);
-              } else {
-                collision = SAT.collides(partA, partB, previousCollision);
-              }
-              if (collision.collided) collisions.add(collision);
-            }
-          }
+        for (int k = partsBLength > 1 ? 1 : 0; k < partsBLength; k++) {
+          final Body partB = bodyB.parts[k];
+
+          if (!partA.bounds.overlaps(partB.bounds)) continue;
+          final Collision? collision = _narrowPhase(partA, partB, pairsTable);
+          if (collision != null) collisions.add(collision);
         }
       }
     }
 
+    CircleCollision.inStep = false;
     return collisions;
   }
 
-  /// Returns `true` if both supplied collision filters will allow a collision to occur.
+  static Collision? _narrowPhase(Body partA, Body partB, Map<int, Pair> pairsTable) {
+    // Find a previous collision we could reuse: that of a contact that is still going on, or, for a circle, of
+    // one that was on hold while a body slept (the record remembers which face of a static body the circle lay on).
+    final Pair? pair = pairsTable[Pair.keyOf(partA, partB)];
+    final Collision? previousCollision =
+        (pair != null &&
+                (pair.isActive || (pair.isSuspended && (partA.circleRadius != null || partB.circleRadius != null))))
+            ? pair.collision
+            : null;
+
+    final Collision collision = collides(partA, partB, previousCollision);
+    return collision.collided ? collision : null;
+  }
+
+  /// Runs the narrow phase for two convex bodies (or compound parts), picking
+  /// exact circle maths or SAT depending on their shapes.
+  ///
+  /// Pass the [previousCollision] of the same two bodies, if any, so the
+  /// result can be partially reused.
+  static Collision collides(Body partA, Body partB, [Collision? previousCollision]) {
+    final bool aIsCircle = partA.circleRadius != null;
+    final bool bIsCircle = partB.circleRadius != null;
+    if (aIsCircle && bIsCircle) {
+      return CircleCollision.circleCircle(partA, partB, previousCollision);
+    } else if (aIsCircle || bIsCircle) {
+      return CircleCollision.circlePolygon(partA, partB, previousCollision);
+    }
+    return SAT.collides(partA, partB, previousCollision);
+  }
+
+  /// Returns true if two collision filters allow their bodies to collide.
   static bool canCollide(CollisionFilter filterA, CollisionFilter filterB) {
     if (filterA.group == filterB.group && filterA.group != 0) {
       return filterA.group > 0;

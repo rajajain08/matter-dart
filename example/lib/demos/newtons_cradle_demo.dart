@@ -3,73 +3,116 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:matter_dart/matter_dart.dart';
 
-import '../core/demo.dart';
-import '../core/world_dimensions.dart';
+import '../core/scene.dart';
 
+const Color _accent = Color(0xFFEAB308);
+
+/// Momentum transfer: five perfectly elastic balls on strings. The first one
+/// starts lifted; when it lands, the last one flies out.
 final Demo newtonsCradleDemo = Demo(
+  slug: 'newtons-cradle',
   name: "Newton's Cradle",
-  description: 'Hanging circles trade momentum',
+  description: 'Elastic balls on strings pass momentum down the line',
+  category: DemoCategory.constraints,
   icon: Icons.swap_horiz_rounded,
-  accent: const Color(0xFFEAB308),
-  build: _build,
+  accent: _accent,
+  sourceFile: 'newtons_cradle_demo.dart',
+  hint: 'Pull one or two balls aside and let go',
+  uses: ['Constraint', 'restitution: 1', 'frictionAir: 0', 'velocityIterations'],
   constraintIterations: 8,
   positionIterations: 20,
   velocityIterations: 16,
+  onTap: Demo.ignoreTap,
+  build: _build,
+  onSetup: _setup,
 );
 
 const int _balls = 5;
 const double _radius = 18;
-const double _stringLen = 200;
+const double _stringLength = 200;
+const String _ballLabel = 'cradle ball';
 
 void _build(Composite world, math.Random rng) {
-  final double anchorY = WorldDimensions.wallThickness + 20;
-  final double spacing = _radius * 2 + 0.5;
-  final double startX = WorldDimensions.width / 2 - (_balls - 1) * spacing / 2;
-  final double restY = anchorY + _stringLen;
+  final double anchorY = WorldDimensions.innerTop + 60;
+  const double spacing = _radius * 2 + 0.5;
+  final double startX = WorldDimensions.centerX - (_balls - 1) * spacing / 2;
 
-  final List<Body> bodies = [];
-  final List<Constraint> joints = [];
+  // The beam the strings hang from.
+  world.add(
+    Bodies.rectangle(
+      WorldDimensions.centerX,
+      anchorY - 5,
+      _balls * spacing + 40,
+      10,
+      Walls.scenery(label: 'beam')..chamfer = ChamferOptions(radius: [4]),
+    ),
+  );
 
-  // Maximum horizontal offset that keeps the lifted ball inside the left
-  // wall while keeping the string taut.
-  final double leftmostAnchorX = startX;
-  final double maxOffset =
-      leftmostAnchorX - WorldDimensions.innerLeft - _radius - 4;
-  final double liftOffset = math.min(_stringLen - 1, maxOffset);
-  final double liftSag =
-      math.sqrt(_stringLen * _stringLen - liftOffset * liftOffset);
+  // Pull the first ball aside along a taut string, as far as the wall allows.
+  final double room = startX - WorldDimensions.innerLeft - _radius - 4;
+  final double lift = math.min(_stringLength * 0.8, room);
+  final double drop = math.sqrt(_stringLength * _stringLength - lift * lift);
 
   for (int i = 0; i < _balls; i++) {
     final double x = startX + i * spacing;
-    // Pull the leftmost ball aside along a taut string to start the swing.
-    final double bx = (i == 0) ? x - liftOffset : x;
-    final double by = (i == 0) ? anchorY + liftSag : restY;
-
+    final bool lifted = i == 0;
     final ball = Bodies.circle(
-      bx,
-      by,
+      lifted ? x - lift : x,
+      lifted ? anchorY + drop : anchorY + _stringLength,
       _radius,
       BodyOptions(
-        restitution: 1.0,
-        friction: 0.0,
-        frictionAir: 0.0,
+        label: _ballLabel,
+        restitution: 1,
+        friction: 0,
+        frictionAir: 0,
         slop: 0.01,
         density: 0.02,
+        render: solid(shade(_accent, lifted ? 0.1 : -0.12)),
       ),
-      maxSides: 64,
     );
-    bodies.add(ball);
+    world.add(ball);
+    world.add(
+      Constraint(
+        pointA: Vector(x, anchorY),
+        bodyB: ball,
+        length: _stringLength,
+        stiffness: 1,
+        damping: 0.02,
+        render: rope(kRopeColor, lineWidth: 1.5),
+      ),
+    );
+  }
+}
 
-    joints.add(Constraint(
-      pointA: Vector(x, anchorY),
-      bodyB: ball,
-      pointB: Vector(0, 0),
-      stiffness: 1.0,
-      damping: 0.02,
-      length: _stringLen,
-    ));
+void _setup(DemoContext ctx) {
+  final List<Body> balls = [
+    for (final body in ctx.world.allBodies())
+      if (body.label == _ballLabel) body,
+  ];
+  final List<Vector> start = [for (final ball in balls) ball.position.clone()];
+  final double restY = balls.last.position.y;
+
+  // Kinetic plus potential energy per unit of mass, to tell when the swing has died down.
+  double energy() {
+    final double g = ctx.engine.gravity.y * ctx.engine.gravity.scale * 1000 / 60 * 1000 / 60;
+    double sum = 0;
+    for (final ball in balls) {
+      sum += 0.5 * ball.speed * ball.speed + g * (restY - ball.position.y);
+    }
+    return sum;
   }
 
-  world.add(bodies.cast<MatterObject>());
-  world.add(joints.cast<MatterObject>());
+  final double initial = energy();
+
+  // No cradle swings for ever: once most of the energy is gone, lift the first ball again
+  // (unless the user is holding a ball or has turned gravity around).
+  ctx.every(3, () {
+    final bool gravityIsDown = ctx.engine.gravity.x == 0 && ctx.engine.gravity.y > 0;
+    if (!gravityIsDown || ctx.draggedBody != null || energy() > initial * 0.2) return;
+    for (int i = 0; i < balls.length; i++) {
+      balls[i]
+        ..setPosition(start[i])
+        ..setVelocity(Vector(0, 0));
+    }
+  });
 }

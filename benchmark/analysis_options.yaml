@@ -1,0 +1,14 @@
+# The benchmarks follow the package's rules, with two exceptions.
+include: ../analysis_options.yaml
+
+analyzer:
+  exclude:
+    # The comparison packages have dependencies of their own (forge2d), fetched only when someone runs
+    # `flutter pub get` in them. They are analysed there, with their own options, not as part of the package.
+    - compare/**
+
+linter:
+  rules:
+    # The scenes and the timing loop live in example/lib/benchmark, so that the example app can run them in a
+    # release build; the harnesses here import them from there by path.
+    avoid_relative_lib_imports: false

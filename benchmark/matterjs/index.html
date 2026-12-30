@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Matter.js benchmark</title>
+  </head>
+  <body>
+    <!--
+      The matter_dart benchmark scenes in Matter.js, in a browser. This page expects three files next to it:
+      matter.js (build/matter.js of the matter-js package), bench.js and scenes.json. benchmark/run_all.sh puts
+      them together in a temporary folder and opens the page with benchmark/tool/chrome_run.js.
+
+      Options in the query string: runs=5, capacity=false, only=scene-a,scene-b.
+    -->
+    <pre id="out">Running. The page does not respond until the benchmark is done.</pre>
+    <script src="matter.js"></script>
+    <script src="bench.js"></script>
+    <script>
+      const lines = [];
+      const log = (line) => {
+        console.log(line);
+        lines.push(line);
+      };
+      const query = new URLSearchParams(location.search);
+      const chrome = (navigator.userAgent.match(/Chrome\/([0-9.]+)/) || [])[1];
+      fetch('scenes.json')
+        .then((response) => response.json())
+        .then((exported) => {
+          runBenchmark({
+            Matter,
+            exported,
+            runs: parseInt(query.get('runs') || '5', 10),
+            only: query.get('only') ? new Set(query.get('only').split(',')) : null,
+            capacity: query.get('capacity') !== 'false',
+            now: () => performance.now(),
+            mode: chrome ? `chrome ${chrome}` : 'browser',
+            log,
+          });
+          document.getElementById('out').textContent = lines.filter((line) => !/^(RESULT|CAPACITY) /.test(line)).join('\n');
+        });
+    </script>
+  </body>
+</html>

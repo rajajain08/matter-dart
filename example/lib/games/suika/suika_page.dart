@@ -9,13 +9,13 @@ import 'suika_controller.dart';
 import 'suika_tiers.dart';
 
 // ── palette ──────────────────────────────────────────────────────────────────
-const Color _kBg       = Color(0xFF0A0B12);
-const Color _kSurface  = Color(0xFF12131E);
-const Color _kCard     = Color(0xFF181929);
-const Color _kAccent   = Color(0xFFF472B6);
-const Color _kAccent2  = Color(0xFFA78BFA);
-const Color _kWarn     = Color(0xFFFF4D6D);
-const Color _kBorder   = Color(0xFF2A2B3D);
+const Color _kBg = Color(0xFF0A0B12);
+const Color _kSurface = Color(0xFF12131E);
+const Color _kCard = Color(0xFF181929);
+const Color _kAccent = Color(0xFFF472B6);
+const Color _kAccent2 = Color(0xFFA78BFA);
+const Color _kWarn = Color(0xFFFF4D6D);
+const Color _kBorder = Color(0xFF2A2B3D);
 
 // ── fruit emoji ──────────────────────────────────────────────────────────────
 const List<String> kFruitEmoji = ['🍒', '🍓', '🍇', '🍊', '🍎', '🍑', '🍍', '🍉'];
@@ -23,14 +23,13 @@ const List<String> kFruitEmoji = ['🍒', '🍓', '🍇', '🍊', '🍎', '🍑'
 // ─────────────────────────────────────────────────────────────────────────────
 
 class SuikaPage extends StatefulWidget {
-  const SuikaPage({Key? key}) : super(key: key);
+  const SuikaPage({super.key});
 
   @override
   State<SuikaPage> createState() => _SuikaPageState();
 }
 
-class _SuikaPageState extends State<SuikaPage>
-    with SingleTickerProviderStateMixin {
+class _SuikaPageState extends State<SuikaPage> with SingleTickerProviderStateMixin {
   late final SuikaController _controller;
   late final AnimationController _scoreAnim;
   double? _hoverWorldX;
@@ -39,10 +38,7 @@ class _SuikaPageState extends State<SuikaPage>
   @override
   void initState() {
     super.initState();
-    _scoreAnim = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 400),
-    );
+    _scoreAnim = AnimationController(vsync: this, duration: const Duration(milliseconds: 400));
     final view = WidgetsBinding.instance.platformDispatcher.views.first;
     final screenWidth = view.physicalSize.width / view.devicePixelRatio;
     final layout = WorldLayout.forScreenWidth(screenWidth);
@@ -66,20 +62,15 @@ class _SuikaPageState extends State<SuikaPage>
     super.dispose();
   }
 
-  double _worldX(Offset local, Size size) =>
-      local.dx / (size.width / _controller.worldLayout.width);
+  double _worldX(Offset local, Size size) => local.dx / (size.width / _controller.worldLayout.width);
 
-  void _onTapDown(TapDownDetails d, Size size) =>
-      setState(() => _hoverWorldX = _worldX(d.localPosition, size));
+  void _onTapDown(TapDownDetails d, Size size) => setState(() => _hoverWorldX = _worldX(d.localPosition, size));
 
-  void _onTapUp(TapUpDetails d, Size size) =>
-      _controller.drop(_worldX(d.localPosition, size));
+  void _onTapUp(TapUpDetails d, Size size) => _controller.drop(_worldX(d.localPosition, size));
 
-  void _onPanUpdate(DragUpdateDetails d, Size size) =>
-      setState(() => _hoverWorldX = _worldX(d.localPosition, size));
+  void _onPanUpdate(DragUpdateDetails d, Size size) => setState(() => _hoverWorldX = _worldX(d.localPosition, size));
 
-  void _onHover(PointerEvent e, Size size) =>
-      setState(() => _hoverWorldX = _worldX(e.localPosition, size));
+  void _onHover(PointerEvent e, Size size) => setState(() => _hoverWorldX = _worldX(e.localPosition, size));
 
   @override
   Widget build(BuildContext context) {
@@ -101,7 +92,7 @@ class _SuikaPageState extends State<SuikaPage>
                 scoreAnim: _scoreAnim,
                 nextTier: _controller.nextTier,
                 previewTier: _controller.previewTier,
-                onBack: () => Navigator.of(context).pop(),
+                onBack: () => Navigator.of(context).maybePop(),
                 onReset: () {
                   _controller.restart();
                   setState(() => _displayedScore = 0);
@@ -165,43 +156,50 @@ class _TopBar extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   ShaderMask(
-                    shaderCallback: (r) => const LinearGradient(
-                      colors: [_kAccent, _kAccent2],
-                    ).createShader(r),
-                    child: Text('Suika',
+                    shaderCallback: (r) => const LinearGradient(colors: [_kAccent, _kAccent2]).createShader(r),
+                    child: Text(
+                      'Suika',
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: narrow ? 17 : 20,
                         fontWeight: FontWeight.w800,
                         letterSpacing: -0.5,
-                      )),
+                      ),
+                    ),
                   ),
                   if (!narrow)
-                    Text('merge fruits',
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.35),
-                        fontSize: 10,
-                        letterSpacing: 0.5,
-                      )),
+                    Text(
+                      'merge fruits',
+                      style: TextStyle(color: Colors.white.withValues(alpha: 0.35), fontSize: 10, letterSpacing: 0.5),
+                    ),
                 ],
               ),
-              const Spacer(),
-              // CURRENT fruit
-              _FruitPreviewCard(label: 'NOW', tierIndex: nextTier, compact: narrow),
-              const SizedBox(width: 6),
-              // NEXT fruit
-              _FruitPreviewCard(label: 'NEXT', tierIndex: previewTier, dim: true, compact: narrow),
               const SizedBox(width: 8),
-              // Score
-              AnimatedBuilder(
-                animation: scoreAnim,
-                builder: (_, __) {
-                  final scale = 1.0 + 0.18 * math.sin(scoreAnim.value * math.pi);
-                  return Transform.scale(
-                    scale: scale,
-                    child: _ScoreChip(score: score, compact: narrow),
-                  );
-                },
+              // The fruit queue and the score shrink to fit instead of overflowing on very narrow screens.
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // CURRENT fruit
+                      _FruitPreviewCard(label: 'NOW', tierIndex: nextTier, compact: narrow),
+                      const SizedBox(width: 6),
+                      // NEXT fruit
+                      _FruitPreviewCard(label: 'NEXT', tierIndex: previewTier, dim: true, compact: narrow),
+                      const SizedBox(width: 8),
+                      // Score
+                      AnimatedBuilder(
+                        animation: scoreAnim,
+                        builder: (_, _) {
+                          final scale = 1.0 + 0.18 * math.sin(scoreAnim.value * math.pi);
+                          return Transform.scale(scale: scale, child: _ScoreChip(score: score, compact: narrow));
+                        },
+                      ),
+                    ],
+                  ),
+                ),
               ),
               const SizedBox(width: 4),
               IconButton(
@@ -223,12 +221,7 @@ class _FruitPreviewCard extends StatelessWidget {
   final int tierIndex;
   final bool dim;
   final bool compact;
-  const _FruitPreviewCard({
-    required this.label,
-    required this.tierIndex,
-    this.dim = false,
-    this.compact = false,
-  });
+  const _FruitPreviewCard({required this.label, required this.tierIndex, this.dim = false, this.compact = false});
 
   @override
   Widget build(BuildContext context) {
@@ -239,37 +232,29 @@ class _FruitPreviewCard extends StatelessWidget {
       duration: const Duration(milliseconds: 200),
       padding: EdgeInsets.symmetric(horizontal: hPad, vertical: 6),
       decoration: BoxDecoration(
-        color: dim
-            ? Colors.white.withValues(alpha: 0.04)
-            : t.color.withValues(alpha: 0.12),
+        color: dim ? Colors.white.withValues(alpha: 0.04) : t.color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: dim
-              ? _kBorder
-              : t.color.withValues(alpha: 0.5),
-          width: 1,
-        ),
+        border: Border.all(color: dim ? _kBorder : t.color.withValues(alpha: 0.5), width: 1),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(label,
+          Text(
+            label,
             style: TextStyle(
               color: Colors.white.withValues(alpha: dim ? 0.3 : 0.55),
               fontSize: 8,
               fontWeight: FontWeight.w700,
               letterSpacing: 1.0,
-            )),
+            ),
+          ),
           const SizedBox(height: 3),
-          Text(kFruitEmoji[tierIndex],
-            style: TextStyle(fontSize: emojiSize)),
+          Text(kFruitEmoji[tierIndex], style: TextStyle(fontSize: emojiSize)),
           const SizedBox(height: 2),
-          Text(t.name,
-            style: TextStyle(
-              color: dim ? Colors.white38 : Colors.white,
-              fontSize: 9,
-              fontWeight: FontWeight.w600,
-            )),
+          Text(
+            t.name,
+            style: TextStyle(color: dim ? Colors.white38 : Colors.white, fontSize: 9, fontWeight: FontWeight.w600),
+          ),
         ],
       ),
     );
@@ -286,43 +271,33 @@ class _ScoreChip extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: compact ? 10 : 14, vertical: 8),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            _kAccent.withValues(alpha: 0.22),
-            _kAccent2.withValues(alpha: 0.22),
-          ],
-        ),
+        gradient: LinearGradient(colors: [_kAccent.withValues(alpha: 0.22), _kAccent2.withValues(alpha: 0.22)]),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: _kAccent.withValues(alpha: 0.5),
-          width: 1,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: _kAccent.withValues(alpha: 0.2),
-            blurRadius: 12,
-            spreadRadius: -4,
-          ),
-        ],
+        border: Border.all(color: _kAccent.withValues(alpha: 0.5), width: 1),
+        boxShadow: [BoxShadow(color: _kAccent.withValues(alpha: 0.2), blurRadius: 12, spreadRadius: -4)],
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text('SCORE',
+          Text(
+            'SCORE',
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.5),
               fontSize: 8,
               fontWeight: FontWeight.w700,
               letterSpacing: 1.2,
-            )),
+            ),
+          ),
           const SizedBox(height: 2),
-          Text('$score',
+          Text(
+            '$score',
             style: TextStyle(
               color: Colors.white,
               fontSize: compact ? 15 : 18,
               fontWeight: FontWeight.w800,
               fontFeatures: const [FontFeature.tabularFigures()],
-            )),
+            ),
+          ),
         ],
       ),
     );
@@ -370,11 +345,7 @@ class _Stage extends StatelessWidget {
                     child: Stack(
                       children: [
                         // arena background with dot grid
-                        Positioned.fill(
-                          child: CustomPaint(
-                            painter: _ArenaBgPainter(),
-                          ),
-                        ),
+                        Positioned.fill(child: CustomPaint(painter: _ArenaBgPainter())),
                         // physics bodies
                         Positioned.fill(
                           child: _FruitPainter(
@@ -392,6 +363,7 @@ class _Stage extends StatelessWidget {
                                 worldWidth: layout.width,
                                 worldHeight: layout.height,
                                 dangerLineY: controller.dangerLineY,
+                                spawnY: controller.spawnY,
                                 previewX: hoverWorldX,
                                 previewTier: controller.nextTier,
                                 gameOver: controller.gameOver,
@@ -402,10 +374,7 @@ class _Stage extends StatelessWidget {
                         // game over
                         if (controller.gameOver)
                           Positioned.fill(
-                            child: _GameOverOverlay(
-                              score: controller.score,
-                              onReset: controller.restart,
-                            ),
+                            child: _GameOverOverlay(score: controller.score, onReset: controller.restart),
                           ),
                       ],
                     ),
@@ -432,28 +401,17 @@ class _ArenaShell extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: _kBorder, width: 1.5),
         boxShadow: [
-          BoxShadow(
-            color: _kAccent.withValues(alpha: 0.12),
-            blurRadius: 48,
-            spreadRadius: -8,
-          ),
+          BoxShadow(color: _kAccent.withValues(alpha: 0.12), blurRadius: 48, spreadRadius: -8),
           BoxShadow(
             color: _kAccent2.withValues(alpha: 0.08),
             blurRadius: 64,
             spreadRadius: -12,
             offset: const Offset(-10, 20),
           ),
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.6),
-            blurRadius: 32,
-            offset: const Offset(0, 16),
-          ),
+          BoxShadow(color: Colors.black.withValues(alpha: 0.6), blurRadius: 32, offset: const Offset(0, 16)),
         ],
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(19),
-        child: child,
-      ),
+      child: ClipRRect(borderRadius: BorderRadius.circular(19), child: child),
     );
   }
 }
@@ -463,10 +421,7 @@ class _ArenaBgPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     // Deep dark base
-    canvas.drawRect(
-      Offset.zero & size,
-      Paint()..color = _kSurface,
-    );
+    canvas.drawRect(Offset.zero & size, Paint()..color = _kSurface);
 
     // Very subtle dot grid
     final dot = Paint()..color = Colors.white.withValues(alpha: 0.03);
@@ -478,18 +433,11 @@ class _ArenaBgPainter extends CustomPainter {
     }
 
     // Top glow (spawn zone)
-    final topGrad = ui.Gradient.linear(
-      Offset(size.width / 2, 0),
-      Offset(size.width / 2, size.height * 0.18),
-      [
-        _kAccent.withValues(alpha: 0.07),
-        Colors.transparent,
-      ],
-    );
-    canvas.drawRect(
-      Offset.zero & Size(size.width, size.height * 0.18),
-      Paint()..shader = topGrad,
-    );
+    final topGrad = ui.Gradient.linear(Offset(size.width / 2, 0), Offset(size.width / 2, size.height * 0.18), [
+      _kAccent.withValues(alpha: 0.07),
+      Colors.transparent,
+    ]);
+    canvas.drawRect(Offset.zero & Size(size.width, size.height * 0.18), Paint()..shader = topGrad);
   }
 
   @override
@@ -556,41 +504,32 @@ class _FruitCustomPainter extends CustomPainter {
     }
   }
 
-  void _drawFruit(
-    Canvas canvas, Body body, int tier, double pr, double sx, double sy,
-  ) {
+  void _drawFruit(Canvas canvas, Body body, int tier, double pr, double sx, double sy) {
     final t = tierAt(tier);
     final cx = body.position.x * sx;
     final cy = body.position.y * sy;
 
     // Outer glow
-    final glow = Paint()
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6)
-      ..color = t.color.withValues(alpha: 0.35);
+    final glow =
+        Paint()
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6)
+          ..color = t.color.withValues(alpha: 0.35);
     canvas.drawCircle(Offset(cx, cy), pr * 1.05, glow);
 
     // Radial fill: lighter highlight top-left, base color, slight shadow bottom
     final grad = ui.Gradient.radial(
       Offset(cx - pr * 0.28, cy - pr * 0.28),
       pr * 1.2,
-      [
-        Color.lerp(t.color, Colors.white, 0.55)!,
-        t.color,
-        Color.lerp(t.color, Colors.black, 0.30)!,
-      ],
+      [Color.lerp(t.color, Colors.white, 0.55)!, t.color, Color.lerp(t.color, Colors.black, 0.30)!],
       [0.0, 0.55, 1.0],
     );
     canvas.drawCircle(Offset(cx, cy), pr, Paint()..shader = grad);
 
     // Specular highlight — small bright spot
-    final spec = ui.Gradient.radial(
-      Offset(cx - pr * 0.3, cy - pr * 0.32),
-      pr * 0.38,
-      [
-        Colors.white.withValues(alpha: 0.70),
-        Colors.white.withValues(alpha: 0.0),
-      ],
-    );
+    final spec = ui.Gradient.radial(Offset(cx - pr * 0.3, cy - pr * 0.32), pr * 0.38, [
+      Colors.white.withValues(alpha: 0.70),
+      Colors.white.withValues(alpha: 0.0),
+    ]);
     canvas.drawCircle(Offset(cx, cy), pr, Paint()..shader = spec);
 
     // Thin stroke
@@ -607,16 +546,10 @@ class _FruitCustomPainter extends CustomPainter {
     if (pr > 8) {
       final fontSize = (pr * 1.1).clamp(10.0, 54.0);
       final tp = TextPainter(
-        text: TextSpan(
-          text: kFruitEmoji[tier],
-          style: TextStyle(fontSize: fontSize),
-        ),
+        text: TextSpan(text: kFruitEmoji[tier], style: TextStyle(fontSize: fontSize)),
         textDirection: TextDirection.ltr,
       )..layout();
-      tp.paint(
-        canvas,
-        Offset(cx - tp.width / 2, cy - tp.height / 2),
-      );
+      tp.paint(canvas, Offset(cx - tp.width / 2, cy - tp.height / 2));
     }
   }
 
@@ -629,10 +562,7 @@ class _FruitCustomPainter extends CustomPainter {
       path.lineTo(verts[i].x * sx, verts[i].y * sy);
     }
     path.close();
-    canvas.drawPath(
-      path,
-      Paint()..color = _kCard,
-    );
+    canvas.drawPath(path, Paint()..color = _kCard);
     canvas.drawPath(
       path,
       Paint()
@@ -652,6 +582,7 @@ class _SuikaOverlay extends CustomPainter {
   final double worldWidth;
   final double worldHeight;
   final double dangerLineY;
+  final double spawnY;
   final double? previewX;
   final int previewTier;
   final bool gameOver;
@@ -660,6 +591,7 @@ class _SuikaOverlay extends CustomPainter {
     required this.worldWidth,
     required this.worldHeight,
     required this.dangerLineY,
+    required this.spawnY,
     required this.previewX,
     required this.previewTier,
     required this.gameOver,
@@ -675,27 +607,20 @@ class _SuikaOverlay extends CustomPainter {
     final bandGrad = ui.Gradient.linear(
       Offset(0, dy - 12),
       Offset(0, dy + 4),
-      [
-        Colors.transparent,
-        _kWarn.withValues(alpha: 0.14),
-        _kWarn.withValues(alpha: 0.06),
-        Colors.transparent,
-      ],
+      [Colors.transparent, _kWarn.withValues(alpha: 0.14), _kWarn.withValues(alpha: 0.06), Colors.transparent],
       [0, 0.4, 0.75, 1.0],
     );
-    canvas.drawRect(
-      Rect.fromLTWH(0, dy - 12, size.width, 16),
-      Paint()..shader = bandGrad,
-    );
+    canvas.drawRect(Rect.fromLTWH(0, dy - 12, size.width, 16), Paint()..shader = bandGrad);
 
     // Dashed danger line
     const dashW = 6.0;
     const dashGap = 5.0;
     double x = 0;
-    final linePaint = Paint()
-      ..color = _kWarn.withValues(alpha: 0.65)
-      ..strokeWidth = 1.5
-      ..strokeCap = StrokeCap.round;
+    final linePaint =
+        Paint()
+          ..color = _kWarn.withValues(alpha: 0.65)
+          ..strokeWidth = 1.5
+          ..strokeCap = StrokeCap.round;
     while (x < size.width) {
       canvas.drawLine(Offset(x, dy), Offset(x + dashW, dy), linePaint);
       x += dashW + dashGap;
@@ -706,17 +631,13 @@ class _SuikaOverlay extends CustomPainter {
       final t = tierAt(previewTier);
       final radius = t.radius * sx;
       final cx = previewX!.clamp(0.0, worldWidth) * sx;
-      final cy = (WorldDimensions.innerTop + 24) * sy;
+      final cy = spawnY * sy;
 
       // Drop guide gradient line
-      final guideGrad = ui.Gradient.linear(
-        Offset(cx, cy + radius),
-        Offset(cx, size.height),
-        [
-          t.color.withValues(alpha: 0.35),
-          Colors.transparent,
-        ],
-      );
+      final guideGrad = ui.Gradient.linear(Offset(cx, cy + radius), Offset(cx, size.height), [
+        t.color.withValues(alpha: 0.35),
+        Colors.transparent,
+      ]);
       canvas.drawLine(
         Offset(cx, cy + radius),
         Offset(cx, size.height),
@@ -726,11 +647,7 @@ class _SuikaOverlay extends CustomPainter {
       );
 
       // Ghost circle
-      canvas.drawCircle(
-        Offset(cx, cy),
-        radius,
-        Paint()..color = t.color.withValues(alpha: 0.25),
-      );
+      canvas.drawCircle(Offset(cx, cy), radius, Paint()..color = t.color.withValues(alpha: 0.25));
       canvas.drawCircle(
         Offset(cx, cy),
         radius,
@@ -743,10 +660,7 @@ class _SuikaOverlay extends CustomPainter {
       // Mini emoji inside ghost
       final fontSize = (radius * 1.1).clamp(10.0, 54.0);
       final tp = TextPainter(
-        text: TextSpan(
-          text: kFruitEmoji[previewTier],
-          style: TextStyle(fontSize: fontSize),
-        ),
+        text: TextSpan(text: kFruitEmoji[previewTier], style: TextStyle(fontSize: fontSize)),
         textDirection: TextDirection.ltr,
       )..layout();
       tp.paint(canvas, Offset(cx - tp.width / 2, cy - tp.height / 2));
@@ -778,13 +692,7 @@ class _GameOverOverlay extends StatelessWidget {
               color: _kCard,
               borderRadius: BorderRadius.circular(24),
               border: Border.all(color: _kBorder, width: 1.5),
-              boxShadow: [
-                BoxShadow(
-                  color: _kAccent.withValues(alpha: 0.2),
-                  blurRadius: 40,
-                  spreadRadius: -8,
-                ),
-              ],
+              boxShadow: [BoxShadow(color: _kAccent.withValues(alpha: 0.2), blurRadius: 40, spreadRadius: -8)],
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -792,9 +700,7 @@ class _GameOverOverlay extends StatelessWidget {
                 const Text('🍉', style: TextStyle(fontSize: 48)),
                 const SizedBox(height: 10),
                 ShaderMask(
-                  shaderCallback: (r) => const LinearGradient(
-                    colors: [_kAccent, _kAccent2],
-                  ).createShader(r),
+                  shaderCallback: (r) => const LinearGradient(colors: [_kAccent, _kAccent2]).createShader(r),
                   child: const Text(
                     'Game Over',
                     style: TextStyle(
@@ -806,21 +712,13 @@ class _GameOverOverlay extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 6),
-                Text(
-                  'Score: $score',
-                  style: const TextStyle(
-                    color: Colors.white60,
-                    fontSize: 15,
-                  ),
-                ),
+                Text('Score: $score', style: const TextStyle(color: Colors.white60, fontSize: 15)),
                 const SizedBox(height: 22),
                 SizedBox(
                   width: double.infinity,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [_kAccent, _kAccent2],
-                      ),
+                      gradient: const LinearGradient(colors: [_kAccent, _kAccent2]),
                       borderRadius: BorderRadius.circular(14),
                       boxShadow: [
                         BoxShadow(
@@ -843,12 +741,10 @@ class _GameOverOverlay extends StatelessWidget {
                             children: [
                               Icon(Icons.refresh_rounded, color: Colors.white, size: 18),
                               SizedBox(width: 8),
-                              Text('Play Again',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w700,
-                                )),
+                              Text(
+                                'Play Again',
+                                style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w700),
+                              ),
                             ],
                           ),
                         ),
@@ -878,21 +774,20 @@ class _BottomHint extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.touch_app_rounded,
-            size: 13, color: Colors.white24),
+          const Icon(Icons.touch_app_rounded, size: 13, color: Colors.white24),
           const SizedBox(width: 6),
-          const Text(
-            'Tap inside arena to drop',
-            style: TextStyle(color: Colors.white24, fontSize: 11),
+          const Expanded(
+            child: Text(
+              'Tap inside arena to drop',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: Colors.white24, fontSize: 11),
+            ),
           ),
-          const Spacer(),
+          const SizedBox(width: 8),
           Text(
             '${fps.toStringAsFixed(0)} fps',
-            style: const TextStyle(
-              color: Colors.white24,
-              fontSize: 11,
-              fontFeatures: [FontFeature.tabularFigures()],
-            ),
+            style: const TextStyle(color: Colors.white24, fontSize: 11, fontFeatures: [FontFeature.tabularFigures()]),
           ),
         ],
       ),

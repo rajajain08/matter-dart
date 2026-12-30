@@ -120,7 +120,7 @@ void main() {
       final engine = Engine.create(null);
       final circle = Bodies.circle(100, 50, 10, BodyOptions(restitution: 0.8));
       final floor = Bodies.rectangle(100, 200, 200, 20, BodyOptions(isStatic: true));
-      engine.world!.add([circle, floor]);
+      engine.world.add([circle, floor]);
 
       // run enough frames for circle to fall and hit floor
       for (int i = 0; i < 120; i++) {
@@ -133,15 +133,13 @@ void main() {
     });
 
     test('two circles collide and separate', () {
-      final engine = Engine.create(EngineOptions(
-        gravity: EngineGravityOptions(x: 0, y: 0, scale: 0),
-      ));
+      final engine = Engine.create(EngineOptions(gravity: EngineGravityOptions(x: 0, y: 0, scale: 0)));
       // place circles just outside touching distance (sum of radii = 20, gap = 21)
       final a = Bodies.circle(0, 0, 10, BodyOptions(restitution: 1.0));
       final b = Bodies.circle(21, 0, 10, BodyOptions(restitution: 1.0));
       // move a toward b
       a.setVelocity(Vector(2, 0));
-      engine.world!.add([a, b]);
+      engine.world.add([a, b]);
 
       // run until they collide and separate
       for (int i = 0; i < 60; i++) {

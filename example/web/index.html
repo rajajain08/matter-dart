@@ -7,20 +7,108 @@
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5">
   <meta name="theme-color" content="#0B0C14">
-  <meta name="description" content="Interactive 2D rigid-body physics demos — matter_dart / Matter.js port for Flutter Web.">
+  <meta name="color-scheme" content="dark">
 
+  <title>matter_dart — 2D physics engine for Flutter (Dart port of Matter.js)</title>
+  <meta name="description" content="Live demo of matter_dart, a 2D rigid-body physics engine for Flutter ported from Matter.js: collision detection, constraints, springs, sleeping. All Dart.">
+  <meta name="author" content="Raja Jain">
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+  <link rel="canonical" href="https://matter-dart.vercel.app/">
+
+  <!-- The same content for readers that prefer text: Markdown and llms.txt. -->
+  <link rel="alternate" type="text/markdown" href="/index.md" title="This page as Markdown">
+  <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt: index of the documentation for language models">
+  <link rel="alternate" type="text/plain" href="/llms-full.txt" title="llms-full.txt: the whole documentation in one file">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="matter_dart">
+  <meta property="og:title" content="matter_dart — 2D physics engine for Flutter">
+  <meta property="og:description" content="A 2D rigid-body physics engine for Flutter, ported from Matter.js: collision detection, constraints, springs, sleeping and a drop-in widget. All Dart, no native code. Try the live demo.">
+  <meta property="og:url" content="https://matter-dart.vercel.app/">
+  <meta property="og:image" content="https://matter-dart.vercel.app/og.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="matter_dart: a 2D rigid-body physics engine for Flutter">
+  <meta property="og:locale" content="en_US">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="matter_dart — 2D physics engine for Flutter">
+  <meta name="twitter:description" content="A 2D rigid-body physics engine for Flutter, ported from Matter.js: collision detection, constraints, springs, sleeping and a drop-in widget. All Dart, no native code.">
+  <meta name="twitter:image" content="https://matter-dart.vercel.app/og.png">
+  <meta name="twitter:image:alt" content="matter_dart: a 2D rigid-body physics engine for Flutter">
+
+  <meta name="application-name" content="matter_dart">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Matter Dart">
+  <link rel="icon" type="image/png" href="favicon.png">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="manifest" href="manifest.json">
 
-  <title>Matter Dart — physics demos</title>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareSourceCode",
+        "@id": "https://github.com/rajajain08/matter-dart#software",
+        "name": "matter_dart",
+        "description": "A 2D rigid-body physics engine for Flutter, a Dart port of Matter.js. Rigid bodies, gravity, collision detection, friction and bounce, constraints (rods, springs, ropes, hinges with stops and motors), kinematic and one-way platforms, compound and concave shapes, sensors, collision filtering, sleeping, ray casts and collision events, plus a drop-in PhysicsView widget. All Dart: no native code, no FFI, no game-engine dependency.",
+        "url": "https://pub.dev/packages/matter_dart",
+        "codeRepository": "https://github.com/rajajain08/matter-dart",
+        "programmingLanguage": "Dart",
+        "runtimePlatform": "Flutter",
+        "license": "https://opensource.org/licenses/MIT",
+        "author": {
+          "@type": "Person",
+          "name": "Raja Jain",
+          "url": "https://github.com/rajajain08"
+        },
+        "isBasedOn": {
+          "@type": "SoftwareSourceCode",
+          "name": "Matter.js",
+          "url": "https://brm.io/matter-js/"
+        },
+        "keywords": "Flutter, Dart, 2D physics engine, rigid body, collision detection, constraints, joints, springs, Matter.js, game development",
+        "sameAs": [
+          "https://pub.dev/packages/matter_dart",
+          "https://github.com/rajajain08/matter-dart"
+        ]
+      },
+      {
+        "@type": "WebApplication",
+        "@id": "https://matter-dart.vercel.app/#demo",
+        "name": "matter_dart live demo",
+        "url": "https://matter-dart.vercel.app/",
+        "description": "The example app of the matter_dart 2D physics engine, running in the browser with Flutter: a gallery of 50 interactive scenes for rigid bodies, collisions, constraints and composites, and seven games. Drag bodies to throw them.",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Any",
+        "browserRequirements": "Requires JavaScript and WebAssembly.",
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "image": "https://matter-dart.vercel.app/og.png",
+        "author": {
+          "@type": "Person",
+          "name": "Raja Jain",
+          "url": "https://github.com/rajajain08"
+        },
+        "about": {
+          "@id": "https://github.com/rajajain08/matter-dart#software"
+        }
+      }
+    ]
+  }
+  </script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,800&display=swap" rel="stylesheet">
-
-  <link rel="manifest" href="manifest.json">
 
   <!-- Vercel Speed Insights -->
   <script>
@@ -37,76 +125,588 @@
       font-family: 'DM Sans', system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       overflow: hidden;
     }
+
+    /*
+      #loading is the page until Flutter paints: a short description of the package that doubles as the loading
+      screen. It scrolls on its own (the body never scrolls, Flutter needs that) and sets its own colour, font and
+      touch behaviour because Flutter restyles <body> while it starts.
+    */
     #loading {
       position: fixed;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 22px;
-      background: #0B0C14;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
       z-index: 9999;
+      overflow-x: hidden;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: auto;
+      -webkit-user-select: text;
+      user-select: text;
+      background: #0B0C14;
+      color: #E5E7EB;
+      font: 400 16px/1.6 'DM Sans', system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
       transition: opacity 280ms ease-out;
     }
     #loading.fade {
       opacity: 0;
       pointer-events: none;
     }
+    /* After the fade the text stays in the document for screen readers; it is only moved out of sight. */
+    #loading.parked {
+      right: auto;
+      bottom: auto;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      clip-path: inset(50%);
+      white-space: nowrap;
+      z-index: -1;
+      transition: none;
+    }
+    #loading *, #loading *::before, #loading *::after {
+      box-sizing: border-box;
+    }
+
+    #loading .status {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      min-height: 48px;
+      padding: 10px 20px;
+      background: rgba(11, 12, 20, 0.94);
+      border-bottom: 1px solid #1F2937;
+      font-size: 13px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #9CA3AF;
+    }
     #loading .spinner {
-      width: 56px;
-      height: 56px;
+      flex: none;
+      width: 20px;
+      height: 20px;
       border-radius: 50%;
-      border: 3px solid #1F2937;
+      border: 2px solid #1F2937;
       border-top-color: #60A5FA;
       animation: matter-spin 800ms linear infinite;
     }
-    #loading .brand {
-      font-size: 16px;
-      font-weight: 600;
-      letter-spacing: 0.02em;
-      color: #E5E7EB;
-    }
-    #loading .label {
-      font-size: 13px;
-      letter-spacing: 0.06em;
-      color: #6B7280;
-      text-transform: uppercase;
+    #loading .status button {
+      font: inherit;
+      letter-spacing: inherit;
+      text-transform: inherit;
+      color: #60A5FA;
+      background: none;
+      border: 1px solid #1F2937;
+      border-radius: 999px;
+      padding: 4px 12px;
+      cursor: pointer;
     }
     @keyframes matter-spin {
       to { transform: rotate(360deg); }
     }
+
+    #loading .wrap {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 28px 20px 72px;
+    }
+    #loading .notice {
+      margin: 0 0 20px;
+      padding: 12px 16px;
+      border: 1px solid #1F2937;
+      border-left: 3px solid #60A5FA;
+      border-radius: 10px;
+      color: #D1D5DB;
+    }
+    #loading main {
+      display: block;
+      padding: 36px 40px 32px;
+      background: #11131F;
+      border: 1px solid #1F2937;
+      border-radius: 18px;
+    }
+    #loading .brand {
+      margin: 0 0 10px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #60A5FA;
+    }
+    #loading h1 {
+      margin: 0 0 14px;
+      font-size: 34px;
+      font-size: clamp(26px, 4.6vw, 38px);
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      color: #F9FAFB;
+    }
+    #loading h2 {
+      margin: 40px 0 12px;
+      font-size: 21px;
+      font-weight: 700;
+      line-height: 1.3;
+      color: #F9FAFB;
+    }
+    #loading h3 {
+      margin: 22px 0 6px;
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.4;
+      color: #F9FAFB;
+    }
+    #loading h3 small {
+      font-size: 14px;
+      font-weight: 400;
+      color: #9CA3AF;
+    }
+    #loading p {
+      margin: 0 0 14px;
+    }
+    #loading p, #loading li {
+      overflow-wrap: break-word;
+    }
+    #loading .lede {
+      font-size: 17px;
+      color: #D1D5DB;
+    }
+    #loading a {
+      color: #60A5FA;
+      text-decoration: none;
+    }
+    #loading a:hover, #loading a:focus-visible {
+      text-decoration: underline;
+    }
+    #loading ul {
+      margin: 0 0 14px;
+      padding-left: 22px;
+    }
+    #loading li {
+      margin: 7px 0;
+    }
+    #loading strong {
+      font-weight: 700;
+      color: #F9FAFB;
+    }
+    #loading .links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 22px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+    #loading .links li {
+      margin: 0;
+    }
+    #loading .links a {
+      display: inline-block;
+      padding: 7px 15px;
+      border: 1px solid #1F2937;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    #loading .links a:hover, #loading .links a:focus-visible {
+      border-color: #60A5FA;
+      text-decoration: none;
+    }
+    #loading code, #loading pre {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    }
+    #loading code {
+      padding: 1px 5px;
+      border-radius: 5px;
+      background: #1A1D2E;
+      font-size: 0.9em;
+    }
+    #loading pre {
+      margin: 0 0 14px;
+      padding: 14px 16px;
+      overflow-x: auto;
+      background: #0B0C14;
+      border: 1px solid #1F2937;
+      border-radius: 10px;
+      font-size: 13px;
+      line-height: 1.55;
+      color: #D1D5DB;
+      -moz-tab-size: 2;
+      tab-size: 2;
+    }
+    #loading pre code {
+      padding: 0;
+      border-radius: 0;
+      background: none;
+      font-size: inherit;
+    }
+    #loading footer {
+      margin-top: 36px;
+      padding-top: 18px;
+      border-top: 1px solid #1F2937;
+      font-size: 14px;
+      color: #9CA3AF;
+    }
+    #loading footer p {
+      margin: 0;
+    }
+    @media (max-width: 600px) {
+      #loading .wrap {
+        padding: 16px 12px 56px;
+      }
+      #loading main {
+        padding: 24px 18px;
+        border-radius: 14px;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #loading {
+        transition: none;
+      }
+      #loading .spinner {
+        animation-duration: 2400ms;
+      }
+    }
   </style>
+  <noscript>
+    <style>
+      #loading .status { display: none; }
+    </style>
+  </noscript>
 </head>
 <body>
-  <div id="loading" role="status" aria-label="Loading Matter Dart">
-    <div class="spinner"></div>
-    <div class="brand">Matter Dart</div>
-    <div class="label">Loading physics engine…</div>
+  <!--
+    #loading is a description of the package in plain HTML. It is what crawlers, AI agents and anything else that
+    does not run JavaScript read, and what people see as the loading screen until Flutter paints its first frame.
+    The wording follows README.md. The parts between "sync:" markers (quick-start code, demo list) are rewritten
+    by tool/gen_web_docs.sh, which build.sh runs before every web build.
+  -->
+  <div id="loading">
+    <div id="loading-status" class="status" role="status" aria-live="polite">
+      <span class="spinner" aria-hidden="true"></span>
+      <span id="loading-label"></span>
+    </div>
+    <script>
+      document.getElementById('loading-label').textContent = 'Loading the interactive demos\u2026';
+    </script>
+
+    <div class="wrap">
+      <noscript>
+        <p class="notice">The interactive demos on this page need JavaScript. The description of the package below does not.</p>
+      </noscript>
+
+      <main id="about">
+        <header>
+          <p class="brand">Matter Dart</p>
+          <h1>matter_dart: a 2D rigid-body physics engine for Flutter</h1>
+          <p class="lede">A Dart port of <a href="https://brm.io/matter-js/">Matter.js</a>. <code>matter_dart</code> adds real physics to Flutter apps and games: rigid bodies, gravity, collision detection, friction and bounce, constraints (rods, springs, ropes, hinges with stops and motors), kinematic and one-way platforms, compound and concave shapes, sensors, collision filtering, sleeping, ray casts and collision events — plus a drop-in <code>PhysicsView</code> widget that runs and draws the simulation and lets users drag bodies around.</p>
+          <p>This page is the live demo: the package's example app, built with Flutter for the web. It is a gallery of 50 interactive physics scenes and seven games; open a scene and drag any body to throw it.</p>
+          <ul class="links">
+            <li><a href="https://pub.dev/packages/matter_dart">matter_dart on pub.dev</a></li>
+            <li><a href="https://pub.dev/documentation/matter_dart/latest/">API reference</a></li>
+            <li><a href="https://github.com/rajajain08/matter-dart">Source on GitHub</a></li>
+            <li><a href="https://matter-dart.vercel.app/llms.txt">llms.txt</a></li>
+            <li><a href="https://matter-dart.vercel.app/llms-full.txt">llms-full.txt</a></li>
+          </ul>
+        </header>
+
+        <section aria-labelledby="why">
+          <h2 id="why">Why matter_dart</h2>
+          <ul>
+            <li><strong>All Dart.</strong> No native code, no FFI, no game-engine dependency. It runs wherever Flutter runs: Android, iOS, web (JavaScript and WASM), macOS, Windows and Linux.</li>
+            <li><strong>The Matter.js API you may already know.</strong> <code>Engine</code>, <code>Bodies</code>, <code>Body</code>, <code>Composite</code>, <code>Composites</code>, <code>Constraint</code>, <code>Query</code>, <code>Sleeping</code> and <code>Events</code> keep their names and behaviour, so Matter.js tutorials and examples carry over.</li>
+            <li><strong>Verified against Matter.js.</strong> The test suite replays scenes in real Matter.js and checks that every body lands in the same place, step for step.</li>
+            <li><strong>True circles.</strong> Circles collide with exact circle maths instead of a polygon approximation: faster and smoother.</li>
+            <li><strong>Flutter-native extras.</strong> <code>PhysicsView</code>, widgets that are bodies (<code>BodyWidget</code>), a follow camera with zoom and shake (<code>PhysicsCamera</code>), pointer dragging, bodies from a <code>Path</code> or SVG path data, a fixed-timestep <code>Runner</code> and a ready-made debug painter.</li>
+            <li><strong>Batteries for games.</strong> Kinematic bodies, one-way platforms, bullets that do not tunnel, ropes, hinges with stops and motors, impulses, ready-made forces (explosions, magnets, buoyancy, wind), and seven complete games to learn from.</li>
+          </ul>
+        </section>
+
+        <section aria-labelledby="install">
+          <h2 id="install">Install</h2>
+          <pre><code>flutter pub add matter_dart</code></pre>
+          <pre><code class="language-dart">import 'package:matter_dart/matter_dart.dart';</code></pre>
+          <p>Requires Flutter 3.29 / Dart 3.7 or newer.</p>
+        </section>
+
+        <section aria-labelledby="quick-start">
+          <h2 id="quick-start">Quick start</h2>
+          <p>A complete app: a walled world with a few shapes in it. Drag bodies to throw them; tap empty space to drop a ball.</p>
+          <!-- sync:quick-start:begin (tool/gen_web_docs.sh copies this code from README.md; do not edit it here) -->
+          <pre><code class="language-dart">import 'package:flutter/material.dart';
+import 'package:matter_dart/matter_dart.dart';
+
+void main() =&gt; runApp(const MaterialApp(home: QuickStart()));
+
+class QuickStart extends StatefulWidget {
+  const QuickStart({super.key});
+
+  @override
+  State&lt;QuickStart&gt; createState() =&gt; _QuickStartState();
+}
+
+class _QuickStartState extends State&lt;QuickStart&gt; {
+  // The world is 400 x 600 units; PhysicsView scales it to fit the screen.
+  static const double width = 400, height = 600;
+
+  final Engine engine = Engine.create();
+
+  @override
+  void initState() {
+    super.initState();
+    engine.world.add([
+      // Static walls just outside the world, so nothing leaves it.
+      Composites.walls(width, height),
+      // Positions are the CENTRE of each body.
+      Bodies.circle(200, 80, 30, BodyOptions(restitution: 0.8)), // bouncy ball
+      Bodies.rectangle(180, 200, 80, 50),
+      Bodies.polygon(240, 300, 6, 35),
+    ]);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFF0B0C14),
+      body: Center(
+        child: AspectRatio(
+          aspectRatio: width / height,
+          child: PhysicsView(
+            engine: engine,
+            worldWidth: width,
+            worldHeight: height,
+            background: const Color(0xFF14151F),
+            onTapWorld: (position) {
+              engine.world.add(Bodies.circle(position.x, position.y, 16, BodyOptions(restitution: 0.6)));
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}</code></pre>
+          <!-- sync:quick-start:end -->
+          <p>No widget needed? The engine also runs headless, for tests, server-side simulation of game state or your own renderer:</p>
+          <!-- sync:headless:begin (tool/gen_web_docs.sh copies this code from README.md; do not edit it here) -->
+          <pre><code class="language-dart">final engine = Engine.create();
+final ball = Bodies.circle(200, 40, 24);
+engine.world.add([ball, Bodies.rectangle(200, 400, 400, 40, BodyOptions(isStatic: true))]);
+
+for (var i = 0; i &lt; 120; i++) {
+  engine.update(); // one step of 1/60 s
+}
+print(ball.position); // resting on the floor</code></pre>
+          <!-- sync:headless:end -->
+        </section>
+
+        <section aria-labelledby="features">
+          <h2 id="features">Features</h2>
+          <ul>
+            <li><strong>Rigid bodies.</strong> Rectangles, circles, regular polygons, trapezoids and any outline, convex or concave: <code>Bodies.rectangle</code>, <code>Bodies.circle</code>, <code>Bodies.polygon</code>, <code>Bodies.trapezoid</code>, <code>Bodies.fromVertices</code>. Static bodies for floors, walls and pegs.</li>
+            <li><strong>Collision detection</strong> and response with friction, static friction, air drag and restitution (bounce), plus density and mass per body.</li>
+            <li><strong>Collision events.</strong> <code>onCollisionStart</code>, <code>onCollisionActive</code> and <code>onCollisionEnd</code> tell you when two bodies begin to touch, keep touching and separate.</li>
+            <li><strong>Gravity</strong> in any direction and strength through <code>engine.gravity</code>; set it to zero for a top-down game.</li>
+            <li><strong>Constraints: joints, springs and ropes.</strong> A <code>Constraint</code> keeps two bodies, or a body and a fixed point in the world, a set distance apart: pendulums, hinge and pin joints, soft springs with stiffness and damping.</li>
+            <li><strong>Composites.</strong> <code>Composites.stack</code>, <code>pyramid</code>, <code>chain</code>, <code>mesh</code>, <code>car</code>, <code>softBody</code> and <code>newtonsCradle</code> build walls of boxes, rope bridges, cars, soft bodies, cloth and nets in one call.</li>
+            <li><strong>Compound and concave bodies.</strong> Concave outlines are split into convex pieces automatically and behave as one rigid body; existing bodies can be welded together into one compound body.</li>
+            <li><strong>Sensors.</strong> A sensor reports collisions without physically reacting: goals, triggers and pick-ups.</li>
+            <li><strong>Collision filtering.</strong> Groups, categories and masks decide what a body may hit (<code>CollisionFilter</code>).</li>
+            <li><strong>Sleeping.</strong> Settled bodies cost nothing, so worlds with hundreds of resting bodies stay cheap.</li>
+            <li><strong>Queries and ray casts.</strong> <code>Query.point</code>, <code>Query.region</code>, <code>Query.raycast</code> and <code>Query.collides</code> for hit tests, area queries, ray casts and overlap tests.</li>
+            <li><strong>Drag.</strong> Users can drag and throw bodies in a <code>PhysicsView</code>; <code>MouseConstraint</code> wires dragging to your own gestures.</li>
+            <li><strong>Widgets as bodies.</strong> With <code>BodyWidget</code>, real Flutter widgets follow their bodies (position and rotation) while staying fully interactive: falling tags, draggable cards and other physics-driven UI.</li>
+            <li><strong>Rendering and game loop.</strong> <code>PhysicsView</code> steps the engine every frame and draws it; <code>Runner</code> is a fixed-timestep loop for your own <code>CustomPainter</code>; <code>engine.update()</code> runs the engine headless.</li>
+            <li><strong>Web and WASM, no native code.</strong> The same Dart code runs on Android, iOS, web (JavaScript and WASM), macOS, Windows and Linux.</li>
+          </ul>
+        </section>
+
+        <section aria-labelledby="demos">
+          <h2 id="demos">Demos on this page</h2>
+          <p>Each scene is a small, self-contained file in <a href="https://github.com/rajajain08/matter-dart/tree/main/example/lib/demos">example/lib/demos</a> that you can copy as a starting point.</p>
+          <!-- sync:demos:begin (tool/gen_web_docs.sh writes this list from example/lib/demos; do not edit it here) -->
+          <h3>Basics: <small>Bodies, gravity, friction and bounce</small></h3>
+          <ul>
+            <li><strong>Air Friction</strong>: The same drop with air drag rising from 0.001 to 0.1 (<a href="https://matter-dart.vercel.app/#/demo/air-friction">run it</a>, <a href="https://github.com/rajajain08/matter-dart/blob/main/example/lib/demos/air_friction_demo.dart">source</a>)</li>
+            <li><strong>Density</strong>: Balls of one size and doubling density weigh down spring trays (<a href="https://matter-dart.vercel.app/#/demo/density">run it</a>, <a href="https://github.com/rajajain08/matter-dart/blob/main/example/lib/demos/density_demo.dart">source</a>)</li>
+            <li><strong>Friction</strong>: The same shove along a shelf, with friction rising from 0 to 1 (<a href="https://matter-dart.vercel.app/#/demo/friction">run it</a>, <a href="https://github.com/rajajain08/matter-dart/blob/main/example/lib/demos/friction_demo.dart">source</a>)</li>
+            <li><strong>Pyramid</strong>: A 10-row stack held together by friction, then hit by a cannonball (<a href="https://matter-dart.vercel.app/#/demo/pyramid">run it</a>, <a href="https://github.com/rajajain08/matter-dart/blob/main/example/lib/demos/pyramid_demo.dart">source</a>)</li>
+            <li><strong>Restitution</strong>: The same drop with bounciness rising from 0 to 1 (<a href="https://matter-dart.vercel.app/#/demo/restitution">run it</a>, <a href="https://github.com/rajajain08/matter-dart/blob/main/example/lib/demos/restitution_demo.dart">source</a>)</li>
+          </ul>
+          <h3>Constraints: <small>Ropes, rods, springs and hinges</small></h3>
+          <ul>
+            <li><strong>Chain</strong>: Links joined by constraints swing from a pin and get hit by balls (<a href="https://matter-dart.vercel.app/#/demo/chain">run it</a>, <a href="https://github.com/rajajain08/matter-dart/blob/main/example/lib/demos/chain_demo.dart">source</a>)</li>
+            <li><strong>Double Pendulum</strong>: Two rigid rods and two bobs trace a path that never repeats (<a href="https://matter-dart.vercel.app/#/demo/double-pendulum">run it</a>, <a href="https://github.com/rajajain08/matter-dart/blob/main/example/lib/demos/double_pendulum_demo.dart">source</a>)</li>
+            <li><strong>Motors &amp; Limits</strong>: Hinges with motors and stops: a windmill that slows under load, a seesaw with limits, a driven buggy (<a href="https://matter-dart.vercel.app/#/demo/motors">run it</a>, <a href="https://github.com/rajajain08/matter-dart/blob/main/example/lib/demos/motors_demo.dart">source</a>)</li>
+            <li><strong>Newton's Cradle</strong>: Elastic balls on strings pass momentum down the line (<a href="https://matter-dart.vercel.app/#/demo/newtons-cradle">run it</a>, <a href="https://github.com/rajajain08/matter-dart/blob/main/example/lib/demos/newtons_cradle_demo.dart">source</a>)</li>
+            <li><strong>Rag Doll</strong>: Limbs pinned together at the joints tumble through pegs (<a href="https://matter-dart.vercel.app/#/demo/ragdoll">run it</a>, <a href="https://github.com/rajajain08/matter-dart/blob/main/example/lib/demos/ragdoll_demo.dart">source</a>)</li>
+            <li><strong>Slack Rope</strong>: A rope only pulls: it goes slack when its ends come together, where a rod would push (<a href="https://matter-dart.vercel.app/#/demo/rope">run it</a>, <a href="https://github.com/rajajain08/matter-dart/blob/main/example/lib/demos/rope_demo.dart">source</a>)</li>
+            <li><strong>Seesaw</strong>: Hinged planks as levers: the longer the ball's arm, the higher the same weight throws it (<a href="https://matter-dart.vercel.app/#/demo/seesaw">run it</a>, <a href="https://github.com/rajajain08/matter-dart/blob/main/example/lib/demos/seesaw_demo.dart">source</a>)</li>
+            <li><strong>Slingshot</strong>: Elastic constraints fling rocks at a tower of boxes (<a href="https://matter-dart.vercel.app/#/demo/slingshot">run it</a>, <a href="https://github.com/rajajain08/matter-dart/blob/main/example/lib/demos/slingshot_demo.dart">source</a>)</li>
+            <li><strong>Springs</strong>: The same weight on springs of rising stiffness and rising damping (<a href="https://matter-dart.vercel.app/#/demo/springs">run it</a>, <a href="https://github.com/rajajain08/matter-dart/blob/main/example/lib/demos/springs_demo.dart">source</a>)</li>
+            <li><strong>Wrecking Ball</strong>: A heavy ball on a rope swings through a brick wall (<a href="https://matter-dart.vercel.app/#/demo/wrecking-ball">run it</a>, <a href="https://github.com/rajajain08/matter-dart/blob/main/example/lib/demos/wrecking_ball_demo.dart">source</a>)</li>
+          </ul>
+          <h3>Composites: <small>Stacks, bridges, cars, cloth and soft bodies</small></h3>
+          <ul>
+            <li><strong>Rope Bridge</strong>: Planks stacked in a row and chained together carry cargo down a swaying bridge (<a href="https://matter-dart.vercel.app/#/demo/bridge">run it</a>, <a href="https://github.com/rajajain08/matter-dart/blob/main/example/lib/demos/bridge_demo.dart">source</a>)</li>
+            <li><strong>Car</strong>: Cars from Composites.car drive down a zigzag of decks, over bumps and through crates (<a href="https://matter-dart.vercel.app/#/demo/car">run it</a>, <a href="https://github.com/rajajain08/matter-dart/blob/main/example/lib/demos/car_demo.dart">source</a>)</li>
+            <li><strong>Cloth</strong>: A mesh of hidden particles hangs from its top row and billows when balls hit it (<a href="https://matter-dart.vercel.app/#/demo/cloth">run it</a>, <a href="https://github.com/rajajain08/matter-dart/blob/main/example/lib/demos/cloth_demo.dart">source</a>)</li>
+            <li><strong>Soft Bodies</strong>: Jelly blocks of particles and springs wobble and squeeze their way down through pegs (<a href="https://matter-dart.vercel.app/#/demo/soft-body">run it</a>, <a href="https://github.com/rajajain08/matter-dart/blob/main/example/lib/demos/soft_body_demo.dart">source</a>)</li>
+            <li><strong>Brick Wall</strong>: A cannon knocks holes in a brick wall laid with Composites.stack, and a new wall drops in (<a href="https://matter-dart.vercel.app/#/demo/wall">run it</a>, <a href="https://github.com/rajajain08/matter-dart/blob/main/example/lib/demos/wall_demo.dart">source</a>)</li>
+          </ul>
+          <h3>Shapes: <small>Polygons, compound and concave bodies</small></h3>
+          <ul>
+            <li><strong>Chamfer</strong>: A sharp box, a rounded box, a pill and a wheel pushed down identical ramps (<a href="https://matter-dart.vercel.app/#/demo/chamfer">run it</a>, <a href="https://github.com/rajajain08/matter-dart/blob/main/example/lib/demos/chamfer_demo.dart">source</a>)</li>
+            <li><strong>Compound Bodies</strong>: Hammers and dumbbells welded from parts tumble about their centre of mass (<a href="https://matter-dart.vercel.app/#/demo/compound">run it</a>, <a href="https://github.com/rajajain08/matter-dart/blob/main/example/lib/demos/compound_demo.dart">source</a>)</li>
+            <li><strong>Concave Shapes</strong>: Stars, arrows and a cup built from concave outlines with fromVertices (<a href="https://matter-dart.vercel.app/#/demo/concave">run it</a>, <a href="https://github.com/rajajain08/matter-dart/blob/main/example/lib/demos/concave_demo.dart">source</a>)</li>
+            <li><strong>Mixed Shapes</strong>: Boxes and trapezoids stacked up, bombarded by balls and polygons (<a href="https://matter-dart.vercel.app/#/demo/mixed-shapes">run it</a>, <a href="https://github.com/rajajain08/matter-dart/blob/main/example/lib/demos/mixed_shapes_demo.dart">source</a>)</li>
+            <li><strong>Mixed Soup</strong>: Circles, boxes, polygons and trapezoids tumbling together (<a href="https://matter-dart.vercel.app/#/demo/mixed-soup">run it</a>, <a href="https://github.com/rajajain08/matter-dart/blob/main/example/lib/demos/mixed_soup_demo.dart">source</a>)</li>
+            <li><strong>Paths &amp; SVG</strong>: Hearts, stars, moons and a curved bowl made from Flutter paths and SVG path data (<a href="https://matter-dart.vercel.app/#/demo/paths">run it</a>, <a href="https://github.com/rajajain08/matter-dart/blob/main/example/lib/demos/paths_demo.dart">source</a>)</li>
+            <li><strong>Polygon Catalogue</strong>: Every regular polygon and trapezoid on display, until a ball knocks them down (<a href="https://matter-dart.vercel.app/#/demo/polygons">run it</a>, <a href="https://github.com/rajajain08/matter-dart/blob/main/example/lib/demos/polygons_demo.dart">source</a>)</li>
+          </ul>
+          <h3>Collision: <small>Events, sensors, filters and queries</small></h3>
+          <ul>
+            <li><strong>Ball Pit</strong>: Over a hundred bouncy true circles: tap to make a splash (<a href="https://matter-dart.vercel.app/#/demo/ball-pit">run it</a>, <a href="https://github.com/rajajain08/matter-dart/blob/main/example/lib/demos/ball_pit_demo.dart">source</a>)</li>
+            <li><strong>Bullets</strong>: The same fast shot at the same thin wall: an ordinary body flies through, a bullet is stopped (<a href="https://matter-dart.vercel.app/#/demo/bullets">run it</a>, <a href="https://github.com/rajajain08/matter-dart/blob/main/example/lib/demos/bullets_demo.dart">source</a>)</li>
+            <li><strong>Collision Events</strong>: Every new contact flashes the bodies and marks the spot, sized by impact speed (<a href="https://matter-dart.vercel.app/#/demo/collision-events">run it</a>, <a href="https://github.com/rajajain08/matter-dart/blob/main/example/lib/demos/collision_events_demo.dart">source</a>)</li>
+            <li><strong>Collision Filters</strong>: Three gates that each stop one colour of ball and let the others fall through (<a href="https://matter-dart.vercel.app/#/demo/collision-filters">run it</a>, <a href="https://github.com/rajajain08/matter-dart/blob/main/example/lib/demos/collision_filters_demo.dart">source</a>)</li>
+            <li><strong>One-Way Platforms</strong>: Ledges that are solid only from above: a hopper jumps up through them, lands, and drops back down (<a href="https://matter-dart.vercel.app/#/demo/one-way">run it</a>, <a href="https://github.com/rajajain08/matter-dart/blob/main/example/lib/demos/one_way_demo.dart">source</a>)</li>
+            <li><strong>Plinko</strong>: Balls bounce through a grid of pegs and pile up as a bell curve (<a href="https://matter-dart.vercel.app/#/demo/plinko">run it</a>, <a href="https://github.com/rajajain08/matter-dart/blob/main/example/lib/demos/plinko_demo.dart">source</a>)</li>
+            <li><strong>Region &amp; Point Queries</strong>: A probe rectangle and a probe point pick out the bodies they touch (<a href="https://matter-dart.vercel.app/#/demo/queries">run it</a>, <a href="https://github.com/rajajain08/matter-dart/blob/main/example/lib/demos/queries_demo.dart">source</a>)</li>
+            <li><strong>Raycast</strong>: A sweeping laser stops at the first body it meets and reflects off it (<a href="https://matter-dart.vercel.app/#/demo/raycast">run it</a>, <a href="https://github.com/rajajain08/matter-dart/blob/main/example/lib/demos/raycast_demo.dart">source</a>)</li>
+            <li><strong>Sensors</strong>: Trigger zones that count what passes through without getting in the way (<a href="https://matter-dart.vercel.app/#/demo/sensors">run it</a>, <a href="https://github.com/rajajain08/matter-dart/blob/main/example/lib/demos/sensors_demo.dart">source</a>)</li>
+          </ul>
+          <h3>Forces &amp; Motion: <small>Applied forces, kinematic bodies and time</small></h3>
+          <ul>
+            <li><strong>Attractors</strong>: Planets orbit two suns that pull them with an inverse-square force (<a href="https://matter-dart.vercel.app/#/demo/attractors">run it</a>, <a href="https://github.com/rajajain08/matter-dart/blob/main/example/lib/demos/attractors_demo.dart">source</a>)</li>
+            <li><strong>Buoyancy</strong>: Cork, wood and stone in water: what floats depends on density alone (<a href="https://matter-dart.vercel.app/#/demo/buoyancy">run it</a>, <a href="https://github.com/rajajain08/matter-dart/blob/main/example/lib/demos/buoyancy_demo.dart">source</a>)</li>
+            <li><strong>Explosions</strong>: Blasts throw a pile of boxes and balls into the air (<a href="https://matter-dart.vercel.app/#/demo/explosions">run it</a>, <a href="https://github.com/rajajain08/matter-dart/blob/main/example/lib/demos/explosions_demo.dart">source</a>)</li>
+            <li><strong>Gravity</strong>: The direction of gravity turns full circle and the pile sloshes after it (<a href="https://matter-dart.vercel.app/#/demo/gravity">run it</a>, <a href="https://github.com/rajajain08/matter-dart/blob/main/example/lib/demos/gravity_demo.dart">source</a>)</li>
+            <li><strong>Kinematic Bodies</strong>: A shuttle, a lift and a spinner that move by themselves and cannot be pushed (<a href="https://matter-dart.vercel.app/#/demo/kinematic">run it</a>, <a href="https://github.com/rajajain08/matter-dart/blob/main/example/lib/demos/kinematic_demo.dart">source</a>)</li>
+            <li><strong>Moving Platforms</strong>: A belt, a tipping lift, a paddle wheel and a shuttle pass boxes round in a loop (<a href="https://matter-dart.vercel.app/#/demo/moving-platforms">run it</a>, <a href="https://github.com/rajajain08/matter-dart/blob/main/example/lib/demos/moving_platforms_demo.dart">source</a>)</li>
+            <li><strong>Time Scale</strong>: The same ball cascade side by side at full speed and in ever deeper slow motion (<a href="https://matter-dart.vercel.app/#/demo/time-scale">run it</a>, <a href="https://github.com/rajajain08/matter-dart/blob/main/example/lib/demos/time_scale_demo.dart">source</a>)</li>
+          </ul>
+          <h3>Rendering &amp; Widgets: <small>Custom painters and Flutter widgets on bodies</small></h3>
+          <ul>
+            <li><strong>Follow Camera</strong>: A camera follows a buggy along a track several screens long, and shakes when something lands hard (<a href="https://matter-dart.vercel.app/#/demo/camera">run it</a>, <a href="https://github.com/rajajain08/matter-dart/blob/main/example/lib/demos/camera_demo.dart">source</a>)</li>
+            <li><strong>Custom Painter</strong>: Bodies drawn by the scene itself as neon outlines with ghost trails (<a href="https://matter-dart.vercel.app/#/demo/custom-painter">run it</a>, <a href="https://github.com/rajajain08/matter-dart/blob/main/example/lib/demos/custom_painter_demo.dart">source</a>)</li>
+            <li><strong>Physics Widgets</strong>: Real Flutter widgets (chips, cards, working buttons) collapse into a pile and fly back together (<a href="https://matter-dart.vercel.app/#/demo/physics-widgets">run it</a>, <a href="https://github.com/rajajain08/matter-dart/blob/main/example/lib/demos/physics_widgets_demo.dart">source</a>)</li>
+          </ul>
+          <h3>Performance: <small>Many bodies, sleeping and sub-stepping</small></h3>
+          <ul>
+            <li><strong>Avalanche</strong>: Hundreds of circles cascade down tilted shelves, round and round (<a href="https://matter-dart.vercel.app/#/demo/avalanche">run it</a>, <a href="https://github.com/rajajain08/matter-dart/blob/main/example/lib/demos/avalanche_demo.dart">source</a>)</li>
+            <li><strong>Sleeping</strong>: A pile of hundreds falls asleep; a heavy ball wakes only what it hits (<a href="https://matter-dart.vercel.app/#/demo/sleeping">run it</a>, <a href="https://github.com/rajajain08/matter-dart/blob/main/example/lib/demos/sleeping_demo.dart">source</a>)</li>
+            <li><strong>Stress Test</strong>: Hundreds of boxes rain in while sleeping keeps the step time flat (<a href="https://matter-dart.vercel.app/#/demo/stress">run it</a>, <a href="https://github.com/rajajain08/matter-dart/blob/main/example/lib/demos/stress_demo.dart">source</a>)</li>
+          </ul>
+          <h3>Games: <small>Small playable mechanics</small></h3>
+          <ul>
+            <li><strong>Flippers</strong>: Hand-driven flippers keep balls in play between kicking bumpers, slingshots and scoring lanes (<a href="https://matter-dart.vercel.app/#/demo/flippers">run it</a>, <a href="https://github.com/rajajain08/matter-dart/blob/main/example/lib/demos/flippers_demo.dart">source</a>)</li>
+            <li><strong>Tower</strong>: A game built on matter_dart: Stack swinging blocks as high as you dare (<a href="https://matter-dart.vercel.app/#/game/tower">run it</a>, <a href="https://github.com/rajajain08/matter-dart/tree/main/example/lib/games/tower">source</a>)</li>
+            <li><strong>Siege</strong>: A game built on matter_dart: Sling stones at towers to topple the crystals (<a href="https://matter-dart.vercel.app/#/game/siege">run it</a>, <a href="https://github.com/rajajain08/matter-dart/tree/main/example/lib/games/siege">source</a>)</li>
+            <li><strong>Puck Duel</strong>: A game built on matter_dart: Out-shoot the machine on a frictionless table (<a href="https://matter-dart.vercel.app/#/game/puck">run it</a>, <a href="https://github.com/rajajain08/matter-dart/tree/main/example/lib/games/puck">source</a>)</li>
+            <li><strong>Rover</strong>: A game built on matter_dart: Drive over endless hills before the battery dies (<a href="https://matter-dart.vercel.app/#/game/rover">run it</a>, <a href="https://github.com/rajajain08/matter-dart/tree/main/example/lib/games/rover">source</a>)</li>
+            <li><strong>Putt</strong>: A game built on matter_dart: Nine holes of mini golf with moving trouble (<a href="https://matter-dart.vercel.app/#/game/putt">run it</a>, <a href="https://github.com/rajajain08/matter-dart/tree/main/example/lib/games/putt">source</a>)</li>
+            <li><strong>Bricks</strong>: A game built on matter_dart: Break the wall, dodge the rubble (<a href="https://matter-dart.vercel.app/#/game/bricks">run it</a>, <a href="https://github.com/rajajain08/matter-dart/tree/main/example/lib/games/bricks">source</a>)</li>
+            <li><strong>Suika</strong>: A merge game built on matter_dart: drop fruits, merge matching ones and chase the melon (<a href="https://matter-dart.vercel.app/#/suika">run it</a>, <a href="https://github.com/rajajain08/matter-dart/tree/main/example/lib/games/suika">source</a>)</li>
+          </ul>
+          <!-- sync:demos:end -->
+        </section>
+
+        <section aria-labelledby="docs">
+          <h2 id="docs">Documentation and links</h2>
+          <ul>
+            <li><a href="https://pub.dev/packages/matter_dart">pub.dev/packages/matter_dart</a>: the package, its README and versions.</li>
+            <li><a href="https://pub.dev/documentation/matter_dart/latest/">API reference</a>: every class and member.</li>
+            <li><a href="https://github.com/rajajain08/matter-dart">github.com/rajajain08/matter-dart</a>: source, examples and <a href="https://github.com/rajajain08/matter-dart/issues">issues</a>.</li>
+            <li><a href="https://matter-dart.vercel.app/index.md">index.md</a>: the full guide as Markdown (install, quick start, bodies, constraints, composites, queries, units and tuning, Matter.js mapping).</li>
+            <li><a href="https://matter-dart.vercel.app/llms.txt">llms.txt</a> and <a href="https://matter-dart.vercel.app/llms-full.txt">llms-full.txt</a>: an index of the documentation, and all of it in one text file, for AI coding agents and language models.</li>
+          </ul>
+        </section>
+
+        <footer>
+          <p>matter_dart is open source under the MIT licence, by <a href="https://github.com/rajajain08">Raja Jain</a>. Matter.js is © Liam Brummitt and contributors, also MIT.</p>
+        </footer>
+      </main>
+    </div>
   </div>
 
   <script>
     (function () {
-      function hideLoading() {
-        var el = document.getElementById('loading');
-        if (!el || el.classList.contains('fade')) return;
-        el.classList.add('fade');
-        setTimeout(function () { el.remove(); }, 320);
+      var shell = document.getElementById('loading');
+      if (!shell) return;
+      var statusEl = document.getElementById('loading-status');
+      var label = document.getElementById('loading-label');
+      var done = false;
+      var mounted = false;
+      var observer = null;
+
+      function flutterMounted() {
+        return !!document.querySelector('flutter-view, flt-glass-pane, flt-scene-host');
       }
 
-      var observer = new MutationObserver(function () {
-        if (
-          document.querySelector('flt-glass-pane') ||
-          document.querySelector('flutter-view') ||
-          document.querySelector('flt-scene-host')
-        ) {
-          hideLoading();
-          observer.disconnect();
-        }
-      });
-      observer.observe(document.body, { childList: true, subtree: true });
+      // The demo is drawn on a canvas, so this text is the only description of the page that screen readers and
+      // other tools that cannot see the canvas get. It therefore stays in the document, moved out of sight and
+      // out of the tab order.
+      function park() {
+        if (statusEl && statusEl.parentNode) statusEl.parentNode.removeChild(statusEl);
+        if (document.activeElement && shell.contains(document.activeElement)) document.activeElement.blur();
+        var focusable = shell.querySelectorAll('a, button');
+        for (var i = 0; i < focusable.length; i++) focusable[i].setAttribute('tabindex', '-1');
+        shell.scrollTop = 0;
+        shell.classList.add('parked');
+      }
 
-      setTimeout(hideLoading, 15000);
+      function hideLoading() {
+        if (done) return;
+        done = true;
+        if (observer) observer.disconnect();
+        shell.classList.add('fade');
+        setTimeout(park, 320);
+      }
+
+      // Flutter adds <flutter-view> when its engine starts; the first frame follows a moment later and is
+      // announced with a "flutter-first-frame" event. Prefer the event, but never wait long for it.
+      function onMounted() {
+        if (mounted) return;
+        mounted = true;
+        if (observer) observer.disconnect();
+        setTimeout(hideLoading, 3000);
+      }
+
+      window.addEventListener('flutter-first-frame', hideLoading);
+
+      if (window.MutationObserver) {
+        observer = new MutationObserver(function () {
+          if (flutterMounted()) onMounted();
+        });
+        observer.observe(document.body, { childList: true, subtree: true });
+      }
+
+      // A slow connection, or a browser that cannot run the demo: keep the description on screen rather than
+      // showing an empty page, and let the reader put it away by hand.
+      setTimeout(function () {
+        if (done) return;
+        if (flutterMounted()) {
+          hideLoading();
+          return;
+        }
+        if (label) label.textContent = 'Still loading the demos\u2026';
+        if (statusEl) {
+          var hide = document.createElement('button');
+          hide.type = 'button';
+          hide.textContent = 'Hide this text';
+          hide.onclick = hideLoading;
+          statusEl.appendChild(hide);
+        }
+      }, 15000);
     })();
   </script>
 

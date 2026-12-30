@@ -1,19 +1,44 @@
 name: matter_dart
-description: A Flutter-friendly 2D rigid-body physics engine inspired by Matter.js, written in Dart.
-version: 1.0.0
-homepage: https://github.com/rajajain08/matter-dart
+description: >-
+  2D rigid-body physics engine for Flutter, ported from Matter.js. Collisions, joints, ropes, motors, sleeping, a drop-in widget with a camera, widgets as bodies. All Dart.
+version: 2.0.0
+homepage: https://matter-dart.vercel.app
 repository: https://github.com/rajajain08/matter-dart
 issue_tracker: https://github.com/rajajain08/matter-dart/issues
+documentation: https://pub.dev/documentation/matter_dart/latest/
+funding:
+  - https://buymeacoffee.com/rajajain08
+screenshots:
+  - description: "matter_dart: a 2D rigid-body physics engine for Flutter, ported from Matter.js."
+    path: screenshots/social_card.png
+  - description: "A wrecking ball on a rope constraint knocks down a wall of boxes."
+    path: screenshots/wrecking_ball.gif
+  - description: "A plank bridge built from chained constraints, next to two soft bodies."
+    path: screenshots/bridge.png
+  - description: "Balls thrown into a cloth made from a mesh of constraints."
+    path: screenshots/cloth.png
+  - description: "True circle collisions: balls bouncing through a field of pegs."
+    path: screenshots/plinko.png
+  - description: "A car from Composites.car driving over ramps."
+    path: screenshots/car.png
+  - description: "Tower, one of seven games built on the engine: a crane swings blocks on a rope constraint."
+    path: screenshots/game_tower.png
+  - description: "Rover: sprung wheels on constraints, endless terrain and a follow camera."
+    path: screenshots/game_rover.png
+  - description: "Puck Duel: a zero-gravity table with hand-moved mallets and sensors for goals."
+    path: screenshots/game_puck.png
+  - description: "Bricks: static bricks turn into tumbling rigid bodies when they are knocked loose."
+    path: screenshots/game_bricks.png
 topics:
   - physics
-  - flutter
-  - matterjs
-  - simulation
+  - game-engine
   - game-development
+  - collision-detection
+  - simulation
 
 environment:
-  sdk: ">=3.0.0 <4.0.0"
-  flutter: ">=3.10.0"
+  sdk: ">=3.7.0 <4.0.0"
+  flutter: ">=3.29.0"
 
 dependencies:
   flutter:
@@ -23,6 +48,4 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
-
-# The following section is specific to Flutter.
-flutter:
+  skills_lint: ^0.5.5

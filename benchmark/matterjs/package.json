@@ -1,0 +1,14 @@
+{
+  "name": "matter-dart-benchmark-matterjs",
+  "private": true,
+  "description": "Runs the matter_dart benchmark scenes in Matter.js. See bench.js.",
+  "license": "MIT",
+  "scripts": {
+    "bench": "node bench.js --scenes ../.cache/scenes.json",
+    "bench:0.17": "MATTER_JS=matter-js-0.17 node bench.js --scenes ../.cache/scenes.json"
+  },
+  "dependencies": {
+    "matter-js": "0.20.0",
+    "matter-js-0.17": "npm:matter-js@0.17.1"
+  }
+}
