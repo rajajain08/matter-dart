@@ -683,34 +683,37 @@ builds on one machine (Apple M4 Pro, 2026-12-30), every engine with its default 
 
 | Scene | matter_dart 2.0 | matter_dart 1.0 | Matter.js 0.20 (Node) | forge2d 0.14 (Dart) | forge2d 0.15 (native C) |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 800 circles in a pile | **1.10** | 3.24 | 3.26 | 3.35 | 0.238 |
-| 2000 circles in a pile | **4.65** | 9.77 | 11.4 | 17.2 | 0.571 |
-| 1000 polygons in a pile | **2.02** | 3.56 | 2.60 | 6.80 | 0.365 |
-| 2000 circles and polygons, sleeping on | **3.26** | 5.91 | 5.31 | 17.0 | 0.660 |
-| A pyramid of 120 boxes | **0.121** | 0.306 | 0.184 | 0.434 | 0.052 |
-| 300 concave bodies | **0.556** | 1.23 | 0.790 | 2.66 | 0.156 |
-| A cloth of 1000 particles | **0.949** | 0.695 | 0.530 | 1.01 | 0.175 |
-| 25 chains of 20 links | **0.385** | 0.404 | 0.245 | 2.36 | 0.142 |
+| 800 circles in a pile | **1.20** | 3.16 | 3.26 | 3.53 | 0.244 |
+| 2000 circles in a pile | **5.52** | 10.2 | 11.4 | 15.6 | 0.575 |
+| 1000 polygons in a pile | **2.10** | 3.53 | 2.60 | 7.50 | 0.372 |
+| 2000 circles and polygons, sleeping on | **3.13** | 7.49 | 5.31 | 18.7 | 0.670 |
+| A pyramid of 120 boxes | **0.132** | 0.313 | 0.184 | 0.441 | 0.054 |
+| 300 concave bodies | **0.607** | 1.25 | 0.790 | 2.58 | 0.161 |
+| A cloth of 1000 particles | **0.372** | 0.689 | 0.530 | 1.03 | 0.179 |
+| 25 chains of 20 links | **0.197** | 0.406 | 0.245 | 2.33 | 0.145 |
 
 The largest pile that fits a whole 16.7 ms frame, physics alone: about
-4250 circles or 3500 polygons in a native release build,
-3250 circles or 2750 polygons compiled to WebAssembly and
-2500 circles or 2350 polygons compiled to JavaScript.
+3900 circles or 2900 polygons in a native release build,
+3500 circles or 2850 polygons compiled to WebAssembly and
+2900 circles or 2500 polygons compiled to JavaScript.
+
+What the numbers say, over all 16 scenes of the report:
+
+- **Native code is in another league.** forge2d 0.15 wraps Box2D v3, which is written in C for SIMD: it
+  is 1.3 to 19 times faster than matter_dart, depending on the scene. Where the number
+  of bodies decides, use it.
+- **Next to the other engines written in Dart or JavaScript, a release build of matter_dart 2.0 is ahead in
+  every scene**: 1.5 to 3.0 times faster than matter_dart 1.0, 2.3 to 13 times faster
+  than forge2d 0.14 (its last release written in Dart), and 1.2 to 3.2 times faster than
+  Matter.js 0.20 under Node. The larger margins over Matter.js are on circles, which it collides as
+  polygons of 10 to 14 sides and matter_dart as true circles; where both do the same work (polygons,
+  compound bodies, cloth, chains) the margin is 1.2 to 1.4 times.
+- **In the browser it depends on the build.** Compiled to WebAssembly, matter_dart is
+  1.1 to 2.5 times as fast as Matter.js in the same Chrome on circles and
+  0.8 to 1.5 times as fast on the other scenes; compiled to JavaScript it is
+  0.5 to 1.5 times as fast. The WebAssembly build is up to
+  2.0 times faster than the JavaScript one.
 <!-- benchmarks:end -->
-
-What the numbers say:
-
-- **Native code is in another league.** forge2d 0.15 wraps Box2D v3, which is written in C for SIMD: it is several
-  times faster than every engine written in Dart or JavaScript, in every scene. Where the number of bodies decides,
-  use it.
-- **Among the engines written in Dart or JavaScript, matter_dart 2.0 is the fastest on piles of bodies**: two to
-  three times faster than matter_dart 1.0 and than forge2d's last pure-Dart release, and than Matter.js on circles
-  (which Matter.js collides as polygons of 10 to 14 sides, and matter_dart as true circles). On polygons, where it
-  does exactly the work Matter.js does, it is a little ahead of Matter.js under Node.
-- **Scenes made of constraints are its weak spot.** A cloth or a field of chains spends most of its time in the
-  broadphase, on neighbours that never collide; Matter.js 0.20 has a newer broadphase and is faster there, and so
-  was matter_dart 1.0 on cloth.
-- **In the browser** the WebAssembly build is about twice as fast as the JavaScript build; the demo site ships both.
 
 The method, the machine, the web builds, a phase-by-phase profile and how to run it yourself are in
 [benchmark/RESULTS.md](https://github.com/rajajain08/matter-dart/blob/main/benchmark/RESULTS.md)

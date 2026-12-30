@@ -94,9 +94,13 @@ changes; see [Migrating from 1.x](#migrating-from-1x).
 
 ### Changed
 
-- **About 3× faster.** The broadphase, narrow phase and solver no longer allocate in their hot loops and use integer
-  keys instead of strings; rectangles no longer carry a redundant collision axis. In the bundled benchmark, 800
-  circles went from 4.1 ms to 1.1 ms per step and 300 polygons from 0.72 ms to 0.35 ms.
+- **Faster.** In release builds a step takes 1.5 to 3 times less time than in 1.0.0 in each of the 16 benchmark
+  scenes (800 circles: 3.16 ms to 1.20 ms; 1000 polygons: 3.53 ms to 2.10 ms; a cloth of 1000 particles: 0.69 ms to
+  0.37 ms). The broadphase, narrow phase and solver no longer allocate in their hot loops and use integer keys
+  instead of strings; rectangles no longer carry a redundant collision axis; pairs that collision filters rule out
+  (the particles of a cloth, the links of a chain) are no longer tracked by the broadphase. All numbers, the method
+  and the comparisons with Matter.js and forge2d are in
+  [benchmark/RESULTS.md](https://github.com/rajajain08/matter-dart/blob/main/benchmark/RESULTS.md).
 - **Faithful to Matter.js.** Constraints are now solved in two passes per step as in Matter.js, and the default
   constraint stiffness is 0.7 for zero-length constraints. A new parity test replays scenes in Matter.js 0.17.1 and
   requires identical trajectories.

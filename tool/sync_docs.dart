@@ -334,7 +334,85 @@ String buildBenchmarkTable() {
     ..writeln('The largest pile that fits a whole 16.7 ms frame, physics alone: about')
     ..writeln('${fits('matter_dart, macOS release (AOT)')} in a native release build,')
     ..writeln('${fits('matter_dart, Web, WebAssembly')} compiled to WebAssembly and')
-    ..write('${fits('matter_dart, Web, dart2js')} compiled to JavaScript.');
+    ..writeln('${fits('matter_dart, Web, dart2js')} compiled to JavaScript.')
+    ..writeln();
+
+  // What the numbers say, worked out from every scene of the report (not only the ones in the table above), so
+  // that no sentence here outlives the measurement it rests on.
+  final chrome = {..._reportTable(report, '### Both in Chrome'), ..._reportTable(report, '### Both in Chrome', nth: 1)};
+  final Set<String> circleScenes = _reportTable(report, '### Both in Chrome').keys.toSet();
+  final List<String> scenes = [
+    for (final String scene in builds.keys)
+      if (double.tryParse(builds[scene]![3]) != null) scene,
+  ];
+  double number(Map<String, List<String>> table, String scene, int column) => double.parse(cell(table, scene, column));
+
+  // "1.5 to 3" from the smallest and the largest of [ratios]; a single figure where they round to the same.
+  String span(Iterable<double> ratios) {
+    String figure(double ratio) => ratio >= 9.95 ? ratio.round().toString() : ratio.toStringAsFixed(1);
+    final List<double> sorted = ratios.toList()..sort();
+    final String low = figure(sorted.first), high = figure(sorted.last);
+    return low == high ? low : '$low to $high';
+  }
+
+  // The text below says "faster in every scene": refuse to write it when it is not so.
+  void ahead(String what, Iterable<double> ratios) {
+    final double least = ratios.reduce((a, b) => a < b ? a : b);
+    if (least < 1.05) {
+      throw StateError(
+        'README performance text: matter_dart is no longer ahead of $what in every scene (ratio '
+        '${least.toStringAsFixed(2)}). Rewrite the sentences in buildBenchmarkTable to match benchmark/RESULTS.md.',
+      );
+    }
+  }
+
+  final List<double> overOld = [for (final s in scenes) number(old, s, 2) / number(old, s, 3)];
+  final List<double> overMatterJs = [for (final s in scenes) number(matterJs, s, 3) / number(matterJs, s, 2)];
+  final List<double> overMatterJsSameWork = [
+    for (final s in scenes)
+      if (!circleScenes.contains(s)) number(matterJs, s, 3) / number(matterJs, s, 2),
+  ];
+  final List<double> overForgeDart = [for (final s in scenes) number(forgeDart, s, 3) / number(forgeDart, s, 2)];
+  final List<double> underForgeNative = [for (final s in scenes) number(forgeNative, s, 2) / number(forgeNative, s, 3)];
+  ahead('matter_dart 1.0', overOld);
+  ahead('Matter.js under Node', overMatterJs);
+  ahead('forge2d 0.14', overForgeDart);
+  if (underForgeNative.reduce((a, b) => a < b ? a : b) < 1.05) {
+    throw StateError('README performance text: native forge2d is no longer faster in every scene. Rewrite it.');
+  }
+
+  final List<double> wasmOverMatterJsCircles = [
+    for (final s in scenes)
+      if (circleScenes.contains(s)) number(chrome, s, 4) / number(chrome, s, 3),
+  ];
+  final List<double> wasmOverMatterJsRest = [
+    for (final s in scenes)
+      if (!circleScenes.contains(s)) number(chrome, s, 4) / number(chrome, s, 3),
+  ];
+  final List<double> jsOverMatterJs = [for (final s in scenes) number(chrome, s, 4) / number(chrome, s, 2)];
+  final List<double> wasmOverJs = [for (final s in scenes) number(builds, s, 4) / number(builds, s, 5)];
+
+  out
+    ..writeln('What the numbers say, over all ${scenes.length} scenes of the report:')
+    ..writeln()
+    ..writeln('- **Native code is in another league.** forge2d 0.15 wraps Box2D v3, which is written in C for SIMD: it')
+    ..writeln('  is ${span(underForgeNative)} times faster than matter_dart, depending on the scene. Where the number')
+    ..writeln('  of bodies decides, use it.')
+    ..writeln(
+      '- **Next to the other engines written in Dart or JavaScript, a release build of matter_dart 2.0 is ahead in',
+    )
+    ..writeln(
+      '  every scene**: ${span(overOld)} times faster than matter_dart 1.0, ${span(overForgeDart)} times faster',
+    )
+    ..writeln('  than forge2d 0.14 (its last release written in Dart), and ${span(overMatterJs)} times faster than')
+    ..writeln('  Matter.js 0.20 under Node. The larger margins over Matter.js are on circles, which it collides as')
+    ..writeln('  polygons of 10 to 14 sides and matter_dart as true circles; where both do the same work (polygons,')
+    ..writeln('  compound bodies, cloth, chains) the margin is ${span(overMatterJsSameWork)} times.')
+    ..writeln('- **In the browser it depends on the build.** Compiled to WebAssembly, matter_dart is')
+    ..writeln('  ${span(wasmOverMatterJsCircles)} times as fast as Matter.js in the same Chrome on circles and')
+    ..writeln('  ${span(wasmOverMatterJsRest)} times as fast on the other scenes; compiled to JavaScript it is')
+    ..writeln('  ${span(jsOverMatterJs)} times as fast. The WebAssembly build is up to')
+    ..write('  ${span([wasmOverJs.reduce((a, b) => a > b ? a : b)])} times faster than the JavaScript one.');
   return out.toString();
 }
 
